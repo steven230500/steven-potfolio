@@ -7,7 +7,8 @@ import { useLanguage } from "@/lib/language-context"
 import { cn } from "@/lib/utils"
 import { AppleLogo, GooglePlayLogo, Plus } from "./icons"
 import { TechChip } from "./icons"
-import { ExternalLink, Section } from "./section"
+import { Divider, ExternalLink, roman, Section } from "./section"
+import c from "./chapters.module.css"
 
 /**
  * Signature: a browser frame with the real domain and a real screenshot.
@@ -107,7 +108,17 @@ function useHoverPreview() {
 
 type Hover = ReturnType<typeof useHoverPreview>
 
-function ProjectRow({ project, defaultOpen, hover }: { project: Project; defaultOpen?: boolean; hover: Hover }) {
+function ProjectRow({
+  project,
+  index,
+  defaultOpen,
+  hover,
+}: {
+  project: Project
+  index: number
+  defaultOpen?: boolean
+  hover: Hover
+}) {
   const { language, t } = useLanguage()
   const [open, setOpen] = useState(!!defaultOpen)
   const panelId = useId()
@@ -126,12 +137,16 @@ function ProjectRow({ project, defaultOpen, hover }: { project: Project; default
           onPointerEnter={() => !open && hover.show(project.image)}
           onPointerLeave={hover.hide}
           onPointerMove={hover.move}
-          className="group flex w-full items-center gap-4 py-5 text-left sm:gap-8 sm:py-6"
+          className="group flex min-h-11 w-full items-center gap-4 py-5 text-left sm:gap-8 sm:py-6"
         >
+          <span aria-hidden className={cn(c.fileNo, "hidden sm:block")}>
+            {roman(index + 1)}.
+          </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6">
             <span
               className={cn(
-                "semi-wide text-title font-bold tracking-[-0.02em] transition-colors duration-[var(--dur-1)] sm:text-[clamp(1.375rem,1rem+1.2vw,2rem)]",
+                c.serif,
+                "text-[1.5rem] leading-tight transition-colors duration-[var(--dur-1)] sm:text-[clamp(1.625rem,1.1rem+1.4vw,2.375rem)]",
                 open ? "text-accent" : "text-text group-hover:text-accent",
               )}
             >
@@ -243,13 +258,14 @@ export function Work() {
     <Section id="work" title={t.work.title} lede={t.work.lede}>
       <ul>
         {projects.map((p, i) => (
-          <ProjectRow key={p.domain} project={p} defaultOpen={i === 0} hover={hover} />
+          <ProjectRow key={p.domain} project={p} index={i} defaultOpen={i === 0} hover={hover} />
         ))}
       </ul>
       {hover.preview}
 
-      <div className="mt-16 lg:ml-[33%]">
-        <h3 className="mb-5 text-small font-semibold text-text-2">{t.work.other}</h3>
+      <Divider className="mx-auto mt-16 max-w-xs" />
+      <div className="mt-12 lg:ml-[33%]">
+        <h3 className={cn(c.serif, "mb-5 text-title italic text-text-2")}>{t.work.other}</h3>
         <ul className="space-y-5">
           {otherBuilds.map((p) => (
             <li key={p.url} className="max-w-[var(--measure)]">

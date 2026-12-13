@@ -1,4 +1,10 @@
-.next/cache
+.next
+.env*
+**/.env*
+*.tsbuildinfo
+.github
+.kilo
+.qodo
 dist
 out
 

@@ -1,73 +1,184 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
+import { BookOpen, BriefcaseBusiness, ChevronRight, Gem, Mail, Map, MapPin, Music, Music2, UserRound, Volume2, VolumeX } from "lucide-react"
+import { useCampaignAudio } from "@/hooks/use-campaign-audio"
 import { useLanguage } from "@/lib/language-context"
+import { ThemeToggle } from "./theme-toggle"
 import { LocalTime } from "./local-time"
+import { CHAPTERS, type ChapterId } from "./section"
+import { WorldMap } from "./world-map"
+import styles from "./campaign.module.css"
 
-const delay = (i: number) => ({ "--i": i }) as CSSProperties
+const icons = { work: BriefcaseBusiness, experience: BookOpen, stack: Gem, about: UserRound, contact: Mail }
+const storageKey = "bay.seals.v1"
+
+function restoreSeals(): ChapterId[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]")
+    if (Array.isArray(saved)) return CHAPTERS.filter(id => saved.includes(id))
+  } catch {}
+  return []
+}
 
 export function Hero() {
-  const { t } = useLanguage()
+  const { language, toggleLanguage, t } = useLanguage()
+  const spanish = language === "es"
+  const [selected, setSelected] = useState(0)
+  const [reading, setReading] = useState(false)
+  const [mapOpen, setMapOpen] = useState(false)
+  const [seals, setSeals] = useState<ChapterId[] | null>(null)
+  const { enabled, toggle, play, musicEnabled, toggleMusic } = useCampaignAudio(selected, seals?.length === CHAPTERS.length)
+  const menu = useRef<HTMLElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setReading(entry.intersectionRatio < .08), { threshold: .08 })
+    const cover = document.getElementById("top")
+    if (cover) observer.observe(cover)
+    return () => observer.disconnect()
+  }, [])
+
+  function save(updated: ChapterId[]) {
+    setSeals(updated)
+    try { localStorage.setItem(storageKey, JSON.stringify(updated)) } catch {}
+  }
+
+  function openMap() {
+    const progress = seals ?? restoreSeals()
+    flushSync(() => {
+      setSeals(progress)
+      if (reading) {
+        const current = CHAPTERS.findIndex(id => (document.getElementById(id)?.getBoundingClientRect().bottom ?? 0) > window.innerHeight * .35)
+        if (current >= 0) setSelected(current)
+      } else if (progress.includes(CHAPTERS[selected]) && progress.length < CHAPTERS.length) {
+        setSelected(CHAPTERS.findIndex(id => !progress.includes(id)))
+      }
+      setMapOpen(true)
+    })
+    dialog.current?.showModal()
+    dialog.current?.querySelector<HTMLButtonElement>('[data-stop][aria-pressed="true"]')?.focus({ preventScroll: true })
+    play("confirm")
+  }
+
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (dialog.current?.open || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.isComposing) return
+      const target = event.target
+      if (!(target instanceof HTMLElement) || target.isContentEditable || target.closest("input,textarea,select,dialog,[role=dialog]")) return
+      const links = menu.current?.querySelectorAll("a")
+      if (!links?.length) return
+      if (event.key === "Escape" && window.scrollY > 0) {
+        window.location.hash = "top"
+        links[selected].focus({ preventScroll: true })
+        play("back")
+        return
+      }
+      const atStart = (target === document.body || target.id === "top") && window.scrollY === 0
+      if (!atStart && !menu.current?.contains(target)) return
+      if (event.key === "Enter" && atStart) {
+        event.preventDefault()
+        links[selected].click()
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+      event.preventDefault()
+      const step = event.key === "ArrowDown" ? 1 : -1
+      links[(selected + step + links.length) % links.length].focus()
+    }
+
+    function followLink(event: MouseEvent) {
+      if (!(event.target instanceof Element) || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const anchor = event.target.closest<HTMLAnchorElement>('a[href^="#"]')
+      if (!anchor) return
+      const index = CHAPTERS.findIndex(id => anchor.hash === `#${id}`)
+      if (index >= 0) {
+        setSelected(index)
+        play("confirm")
+      } else if (anchor.hash === "#top") play("back")
+    }
+
+    document.addEventListener("keydown", handleKey)
+    document.addEventListener("click", followLink)
+    return () => {
+      document.removeEventListener("keydown", handleKey)
+      document.removeEventListener("click", followLink)
+    }
+  }, [selected, play])
+
+  function select(index: number) {
+    if (index !== selected) play("select")
+    setSelected(index)
+  }
+
+  const music = (
+    <button type="button" onClick={toggleMusic} aria-pressed={musicEnabled} aria-label={spanish ? "Música" : "Music"}
+      title={spanish ? "Música ambiental" : "Ambient music"}>
+      {musicEnabled ? <Music size={19} /> : <Music2 size={19} />}
+    </button>
+  )
 
   return (
-    <section id="top" aria-labelledby="hero-title" className="relative px-[var(--gutter)] pb-20 pt-[calc(var(--header-h)+clamp(2.5rem,8vh,5rem))] sm:pb-28">
-      <div className="mx-auto max-w-[var(--page)]">
-        <p className="hero-after mb-5 text-small text-text-2 sm:mb-6 sm:text-body" style={delay(0)}>
-          {t.hero.role}
-        </p>
-
-        {/* The name expands from condensed to wide on load — Archivo's width axis is the brand. */}
-        <h1
-          id="hero-title"
-          className="text-display font-extrabold tracking-[-0.035em] text-text"
-          aria-label="Steven Patiño"
-        >
-          <span className="hero-line" style={delay(0)} aria-hidden>
-            <span>Steven</span>
-          </span>
-          <span className="hero-line pl-[0.55em] sm:pl-[1.1em]" style={delay(1)} aria-hidden>
-            <span>Patiño</span>
-          </span>
-        </h1>
-
-        <div className="mt-10 flex flex-col gap-8 sm:mt-14 lg:ml-[33%] lg:max-w-[var(--measure)]">
-          <p className="hero-after text-lead text-text text-pretty" style={delay(1)}>
-            {t.hero.lead}
-          </p>
-
-          <div className="hero-after flex flex-wrap items-center gap-3" style={delay(2)}>
-            <a
-              href="#work"
-              className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-semibold text-accent-ink transition-colors duration-[var(--dur-1)] hover:bg-accent-hover"
-            >
-              {t.hero.ctaWork}
-            </a>
-            <a
-              href="#contact"
-              className="inline-flex h-11 items-center rounded-full px-4 font-semibold text-text underline decoration-line-strong decoration-2 underline-offset-[6px] transition-[text-decoration-color] duration-[var(--dur-1)] hover:decoration-accent"
-            >
-              {t.hero.ctaContact}
-            </a>
-          </div>
-
-          <dl className="hero-after flex flex-col gap-1.5 text-small text-text-2" style={delay(3)}>
-            <div className="flex items-start gap-2">
-              <dt className="sr-only">Status</dt>
-              <span aria-hidden className="relative mt-[0.55em] grid size-2 shrink-0 place-items-center">
-                <span className="absolute size-2 rounded-full bg-live motion-safe:animate-ping motion-safe:[animation-duration:2.4s] opacity-40" />
-                <span className="size-2 rounded-full bg-live" />
-              </span>
-              <dd>{t.hero.available}</dd>
-            </div>
-            <div className="flex items-center gap-2 pl-4">
-              <dt>{t.hero.localTime}</dt>
-              <dd className="text-text">
-                <LocalTime />
-              </dd>
-            </div>
-          </dl>
+    <section id="top" tabIndex={-1} className={styles.scene} aria-labelledby="hero-title">
+      <a className={styles.skip} href="#work">{t.skip}</a>
+      <header className={styles.bar}>
+        <div className={styles.brand}>
+          <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle cx="24" cy="24" r="16" />
+            <path d="M10 10 24 18 38 10 30 24 38 38 24 30 10 38 18 24Z" />
+            <path fill="currentColor" fillRule="evenodd" stroke="none" d="M24 0 29 19 48 24 29 29 24 48 19 29 0 24 19 19ZM24 15 20 24 24 33 28 24Z" />
+          </svg>
+          {spanish ? "Portafolio" : "Portfolio"}
         </div>
+        <button type="button" className={styles.explore} aria-haspopup="dialog" onClick={openMap}>
+          <Map size={20} aria-hidden="true" /><span>{spanish ? "Jugar" : "Play"}<span className={styles.fullLabel}>{spanish ? " en el mapa" : " the map"}</span></span>
+        </button>
+        <div className={styles.tools}>
+          {music}
+          <button type="button" onClick={toggle} aria-pressed={enabled} aria-label={spanish ? "Sonido" : "Sound"}>
+            {enabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </button>
+          <ThemeToggle />
+          <button type="button" aria-label={t.nav.language} onClick={toggleLanguage}>{spanish ? "EN" : "ES"}</button>
+        </div>
+      </header>
+      <div className={styles.intro}>
+        <h1 id="hero-title">Steven Patiño</h1>
+        <p>{spanish ? "Ingeniero de sistemas" : "Systems engineer"} <span>✦</span> Full Stack Developer</p>
+        <nav ref={menu} className={styles.menu} aria-label={spanish ? "Capítulos" : "Chapters"}>
+          {CHAPTERS.map((id, index) => {
+            const Icon = icons[id]
+            return (
+              <a key={id} href={`#${id}`} data-selected={selected === index} onFocus={() => select(index)}
+                onPointerMove={event => {
+                  if (event.pointerType !== "mouse" || index === selected) return
+                  if (menu.current?.contains(document.activeElement)) event.currentTarget.focus({ preventScroll: true })
+                  else select(index)
+                }}>
+                <Icon size={21} strokeWidth={1.6} aria-hidden="true" />{t.nav[id]}
+                <ChevronRight size={18} aria-hidden="true" />
+              </a>
+            )
+          })}
+        </nav>
       </div>
+      <footer className={styles.foot}>
+        <div className={styles.help}>
+          <kbd>↑</kbd><kbd>↓</kbd>{spanish ? "Elegir" : "Select"}
+          <kbd>Enter</kbd>{spanish ? "Abrir" : "Open"}
+          <kbd>Esc</kbd>{spanish ? "Volver" : "Back"}
+        </div>
+        <div className={styles.location}><MapPin size={16} aria-hidden="true" /> Cartagena, CO <span>✦</span> <LocalTime /></div>
+      </footer>
+      {reading && (
+        <div className={`${styles.tools} ${styles.dock}`}>
+          {music}
+          <button type="button" aria-haspopup="dialog" onClick={openMap}
+            aria-label={spanish ? "Explorar mapa" : "Explore map"}><Map size={22} /></button>
+        </div>
+      )}
+      {mapOpen && seals && <WorldMap dialog={dialog} selected={selected} select={select} play={play} music={music}
+        seals={seals} save={save} onClose={() => setMapOpen(false)} />}
     </section>
   )
 }

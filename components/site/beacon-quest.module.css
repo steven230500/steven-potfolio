@@ -1,0 +1,69 @@
+.quest {
+  width: min(100%, 23rem);
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  padding-block: 1.3rem;
+  border-block: 1px solid #ffdf9a40;
+  color: #f4efdf;
+}
+.quest p { max-width: 36ch; font: 1rem/1.45 var(--font-sans); text-wrap: pretty; }
+.goal { font-size: 1.2rem; color: #ffda92; line-height: 1.25; }
+.seals, .choices { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+.seals span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: #adc0c9;
+  background: #081927;
+  border: 1px dashed #8ca1a7;
+}
+.seals [data-found=true] {
+  border: 3px double #74481d;
+  color: #332414;
+  background: linear-gradient(135deg, #fff4cd, #e2ad54);
+  box-shadow: 0 0 13px #f6c36340;
+}
+.choices { flex-wrap: wrap; width: 100%; }
+.quest .choices button, .quest > button, .quest input {
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  border-radius: 4px;
+  border: 1px solid #839ba9;
+  padding: .5rem .75rem;
+  gap: .4rem;
+  font: 500 .95rem/1.35 var(--font-sans);
+  background: #183747;
+  color: #fff4d7;
+}
+.quest input { width: 8rem; text-align: center; font-size: 1.1rem; letter-spacing: .22rem; }
+.quest .choices [data-miss=true] { border-color: #f9a697; text-decoration: line-through; }
+.quest .choices button:hover, .quest > button:hover { background: #285164; border-color: #ffdd9a; }
+.quest .clue { font-size: .89rem; color: #ffdaaa; }
+.clue:empty { display: none; }
+.choices kbd { display: none; }
+@media (min-width: 1240px) and (pointer: fine) {
+  .quest .choices button[data-choice] { padding-inline: .5rem; }
+  .choices kbd { display: inline; font-size: .75rem; color: #ffdc93; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seals [data-found=true] { animation: stamp 310ms ease-out; }
+  @keyframes stamp { from { transform: scale(1.25) rotate(-20deg); opacity: .4; } }
+}
+@media (max-width: 855px), (max-height: 720px) {
+  .quest { gap: .5rem; padding-block: .7rem; }
+  .quest p { font-size: .9rem; line-height: 1.35; }
+  .quest .choices button { font-size: .88rem; padding-inline: .45rem; }
+  .choices { gap: .35rem; }
+  .seals span { width: 28px; height: 28px; }
+  .goal { font-size: 1.05rem; }
+}
+@media (max-height: 680px) {
+  .quest { gap: .35rem; padding-block: .4rem; }
+  .quest p { line-height: 1.25; }
+  .seals { display: none; }
+}

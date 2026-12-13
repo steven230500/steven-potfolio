@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type MouseEvent } from "react"
+import { useSyncExternalStore, type MouseEvent } from "react"
 import { flushSync } from "react-dom"
 import { useTheme } from "next-themes"
 import { Moon, Sun } from "./icons"
@@ -8,11 +8,12 @@ import { useLanguage } from "@/lib/language-context"
 import { withViewTransition } from "@/lib/view-transition"
 import { cn } from "@/lib/utils"
 
+const subscribe = () => () => {}
+
 export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme()
   const { t } = useLanguage()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
 
   const isDark = mounted && resolvedTheme === "dark"
 

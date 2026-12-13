@@ -1,9 +1,15 @@
 services:
   app:
-    image: ghcr.io/steven230500/steven-portfolio:latest
+    image: ghcr.io/steven230500/steven-portfolio:${IMAGE_TAG:?Set IMAGE_TAG to the published SHA tag}
     container_name: steven-portfolio-app
     env_file: .env
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(4000) }).then(async response => { if (!response.ok || !(await response.text()).includes('hero-title')) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - infra_infra_network
 

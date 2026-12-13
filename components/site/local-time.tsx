@@ -10,9 +10,13 @@ export function LocalTime() {
   const [now, setNow] = useState<Date | null>(null)
 
   useEffect(() => {
-    setNow(new Date())
-    const id = window.setInterval(() => setNow(new Date()), 15_000)
-    return () => window.clearInterval(id)
+    const update = () => setNow(new Date())
+    const first = window.requestAnimationFrame(update)
+    const id = window.setInterval(update, 15_000)
+    return () => {
+      window.cancelAnimationFrame(first)
+      window.clearInterval(id)
+    }
   }, [])
 
   if (!now) return <span className="tabular inline-block min-w-[4.5em]">&nbsp;</span>

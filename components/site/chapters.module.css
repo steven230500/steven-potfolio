@@ -1,0 +1,315 @@
+/* Chapter furniture: journal-style headers, fine gold ornaments and the
+   continuation footer. Colors come from the global semantic tokens; --gold is
+   decorative only, never used for text that must be read. */
+
+.chapter {
+  scroll-margin-top: var(--header-h, 4.5rem);
+  outline: none;
+}
+
+.chapter:focus-visible .title {
+  text-decoration: underline;
+  text-decoration-color: var(--gold, #a8843a);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.head {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-2);
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: var(--text-small);
+  font-style: italic;
+  letter-spacing: 0.04em;
+}
+
+.numeral {
+  font-style: normal;
+  font-variant-numeric: lining-nums;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+/* A fine rule that ends in a small diamond, drawn with gradients so it scales. */
+.rule {
+  position: relative;
+  flex: 1;
+  max-width: 14rem;
+  height: 1px;
+  background: linear-gradient(to right, var(--gold, #a8843a), transparent);
+}
+
+.rule::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--gold, #a8843a);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.crest {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  color: var(--gold, #a8843a);
+}
+
+.title {
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: clamp(2rem, 1.35rem + 2.6vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 30rem;
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-style: italic;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+/* Small divider used between entries: rule · diamond · rule. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--gold, #a8843a);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.diamond {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* Continuation footer. */
+.foot {
+  margin-top: 4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  position: relative;
+}
+
+.foot::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--bg);
+  border: 1px solid var(--gold, #a8843a);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  color: var(--text-2);
+  font-size: var(--text-small);
+  text-decoration: none;
+  transition: color var(--dur-1, 120ms) ease;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.next {
+  margin-left: auto;
+  text-align: right;
+}
+
+.nextLabel {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--text-3);
+}
+
+.nextTitle {
+  display: block;
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: var(--text-title);
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.link:hover .nextTitle {
+  color: var(--accent);
+}
+
+.arrow {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  transition: translate var(--dur-2, 220ms) var(--ease-out, ease-out);
+}
+
+.next:hover .arrow {
+  translate: 3px 0;
+}
+
+.up:hover .arrow {
+  translate: 0 -2px;
+}
+
+/* Experience: roman entry numbers in the year column. */
+.entryNo {
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-style: italic;
+  font-size: var(--text-small);
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+}
+
+/* Stack: each line is a numbered verse. */
+.verse {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 0 0.75rem;
+}
+
+.verseNo {
+  padding-top: 0.45rem;
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: var(--text-small);
+  color: var(--accent);
+  letter-spacing: 0.12em;
+  text-align: right;
+}
+
+/* About: drop cap on the opening paragraph. */
+.dropcap::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: 3.4em;
+  line-height: 0.8;
+  color: var(--accent);
+}
+
+/* About: ledger of facts with dotted leaders. */
+.ledger dt {
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-style: italic;
+}
+
+.ledgerRow {
+  padding-bottom: 0.875rem;
+  border-bottom: 1px dotted var(--line-strong);
+}
+
+/* Contact: the seal framing the address. */
+.seal {
+  position: relative;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--line);
+}
+
+.seal::before,
+.seal::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--gold, #a8843a);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+.seal::before {
+  top: -4px;
+  left: 1.25rem;
+}
+
+.seal::after {
+  bottom: -4px;
+  right: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .seal {
+    padding: 2rem 2rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .next {
+    margin-left: 0;
+    text-align: left;
+  }
+  .foot {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .foot::before {
+    left: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow,
+  .link {
+    transition: none;
+  }
+  .next:hover .arrow,
+  .up:hover .arrow {
+    translate: none;
+  }
+}
+
+.serif {
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+}
+
+/* Work: dossier number before each project name. */
+.fileNo {
+  min-width: 2.25rem;
+  font-family: var(--font-display, Georgia, "Times New Roman", serif);
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+}

@@ -2,10 +2,10 @@ export const translations = {
   en: {
     skip: "Skip to content",
     nav: {
-      work: "Work",
+      work: "Projects",
       experience: "Experience",
-      stack: "Stack",
-      about: "About",
+      stack: "Skills",
+      about: "About me",
       contact: "Contact",
       menu: "Menu",
       close: "Close menu",
@@ -22,7 +22,7 @@ export const translations = {
       ctaContact: "Write to me",
     },
     work: {
-      title: "Work",
+      title: "Projects",
       lede: "Products and sites in production. Each one lists what it runs on and what I operate.",
       live: "Live",
       beta: "Public beta",
@@ -40,7 +40,7 @@ export const translations = {
       lede: "Seven teams across four countries, mostly mobile, always close to the backend.",
     },
     stack: {
-      title: "Stack",
+      title: "Skills",
       lede: "What I reach for, written the way I'd explain it to a client.",
     },
     about: {
@@ -75,9 +75,9 @@ export const translations = {
   es: {
     skip: "Saltar al contenido",
     nav: {
-      work: "Trabajo",
+      work: "Proyectos",
       experience: "Experiencia",
-      stack: "Stack",
+      stack: "Habilidades",
       about: "Sobre mí",
       contact: "Contacto",
       menu: "Menú",
@@ -95,7 +95,7 @@ export const translations = {
       ctaContact: "Escríbeme",
     },
     work: {
-      title: "Trabajo",
+      title: "Proyectos",
       lede: "Productos y sitios en producción. Cada uno muestra sobre qué corre y qué opero yo.",
       live: "En línea",
       beta: "Beta pública",
@@ -113,7 +113,7 @@ export const translations = {
       lede: "Siete equipos en cuatro países, casi siempre en móvil y siempre cerca del backend.",
     },
     stack: {
-      title: "Stack",
+      title: "Habilidades",
       lede: "Lo que uso, escrito como se lo explicaría a un cliente.",
     },
     about: {

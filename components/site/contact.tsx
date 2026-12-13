@@ -5,9 +5,12 @@ import { contact } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import { cn } from "@/lib/utils"
 import { ArrowUp, Check, Copy, GithubLogo, LinkedinLogo, Phone, WhatsappLogo } from "./icons"
+import { ChapterHeader, Divider, useChapterLabels } from "./section"
+import c from "./chapters.module.css"
 
 export function Contact() {
   const { t } = useLanguage()
+  const L = useChapterLabels()
   const [copied, setCopied] = useState(false)
   const timer = useRef<number>(undefined)
 
@@ -34,20 +37,18 @@ export function Contact() {
   return (
     <section
       id="contact"
+      tabIndex={-1}
       aria-labelledby="contact-title"
-      className="bg-surface px-[var(--gutter)] pb-10 pt-24 sm:pt-32"
+      className={cn(c.chapter, "bg-surface px-[var(--gutter)] pb-24 pt-24 sm:pt-32")}
     >
       <div className="mx-auto max-w-[var(--page)]">
-        <h2 id="contact-title" className="wide text-section font-extrabold tracking-[-0.03em] text-text">
-          {t.contact.title}
-        </h2>
-        <p className="mt-4 max-w-[var(--measure)] text-lead text-text-2 text-pretty">{t.contact.lede}</p>
+        <ChapterHeader id="contact" title={t.contact.title} lede={t.contact.lede} />
 
         {/* The email is the call to action, set large enough to be the last thing you remember. */}
-        <div className="mt-12 flex flex-col items-start gap-4 sm:mt-16 lg:flex-row lg:items-center lg:gap-6">
+        <div className={cn(c.seal, "flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:gap-6")}>
           <a
             href={`mailto:${contact.email}`}
-            className="semi-wide break-all text-[clamp(1.25rem,0.7rem+2.2vw,2.5rem)] font-bold leading-tight tracking-[-0.02em] text-accent underline decoration-transparent decoration-[0.06em] underline-offset-[0.18em] transition-[text-decoration-color] duration-[var(--dur-2)] hover:decoration-accent"
+            className="break-all font-[family-name:var(--font-display,Georgia)] text-[clamp(1.25rem,0.7rem+2.2vw,2.5rem)] font-normal leading-tight text-accent underline decoration-transparent decoration-[0.06em] underline-offset-[0.18em] transition-[text-decoration-color] duration-[var(--dur-2)] hover:decoration-accent"
           >
             {contact.email}
           </a>
@@ -55,7 +56,7 @@ export function Contact() {
             type="button"
             onClick={copyEmail}
             className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-small font-semibold transition-colors duration-[var(--dur-2)]",
+              "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-small font-semibold transition-colors duration-[var(--dur-2)]",
               copied ? "border-live text-live" : "border-line-strong text-text hover:border-text",
             )}
           >
@@ -87,7 +88,7 @@ export function Contact() {
                 href={href}
                 target={external ? "_blank" : undefined}
                 rel={external ? "noopener noreferrer" : undefined}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-2 px-4 text-small text-text transition-colors duration-[var(--dur-1)] hover:bg-accent-soft hover:text-accent"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-small text-text transition-colors duration-[var(--dur-1)] hover:bg-accent-soft hover:text-accent"
               >
                 <Icon size={18} />
                 {label}
@@ -96,13 +97,16 @@ export function Contact() {
           ))}
         </ul>
 
-        <footer className="mt-24 flex flex-col gap-4 border-t border-line pt-6 text-meta text-text-3 sm:flex-row sm:items-center sm:justify-between">
+        <Divider className="mx-auto mt-20 max-w-xs" />
+        <p className={cn(c.serif, "mt-4 text-center text-small italic text-text-3")}>{L.end}</p>
+
+        <footer className="mt-12 flex flex-col gap-4 border-t border-line pt-6 text-meta text-text-3 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} Steven Patiño Urquijo. {t.footer.built}
           </p>
-          <a href="#top" className="inline-flex items-center gap-1.5 text-text-2 hover:text-text">
+          <a href="#top" className="inline-flex min-h-11 items-center gap-1.5 text-text-2 hover:text-text">
             <ArrowUp size={14} />
-            {t.footer.top}
+            {L.index}
           </a>
         </footer>
       </div>

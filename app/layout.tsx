@@ -2,15 +2,14 @@ import type React from "react";
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { Archivo } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 import { LanguageProvider } from "@/lib/language-context";
 import { ThemeProvider } from "@/components/theme-provider"; 
 import "./globals.css";
 
 const SITE_URL = "https://stevenpatino.dev";
-const SITE_TITLE = "Steven Patiño Urquijo — Systems Engineer & Full Stack Developer";
+const SITE_TITLE = "Steven Patiño — Ingeniero de sistemas y desarrollador full stack";
 const SITE_DESCRIPTION =
-  "Full Stack Developer & Systems Engineer with 8+ years of experience. I build and operate production sites and infrastructure (Next.js, Docker, CI/CD) for real clients in healthcare, churches and community organizations. Partner at Innovafour as a side project, where I co-founded iHabitar and work on Reserday and IForevents.";
+  "Desde Cartagena, Colombia, desarrollo aplicaciones móviles, sitios web y backends. Explora mis proyectos y ocho años de experiencia en Latinoamérica.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -18,16 +17,15 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   keywords: [
     "Steven Patiño",
-    "Software Developer",
-    "Full Stack Developer",
-    "Systems Engineer",
-    "Flutter Developer",
-    "React Developer",
-    "Next.js Developer",
+    "Desarrollador full stack",
+    "Ingeniero de sistemas",
+    "Flutter",
+    "React",
+    "Next.js",
     "Node.js",
     "DevOps",
-    "Mobile Developer",
-    "Web Developer freelance Colombia",
+    "Desarrollo móvil",
+    "Desarrollo web en Colombia",
     "Cartagena",
   ],
   authors: [{ name: "Steven Patiño Urquijo", url: SITE_URL }],
@@ -49,10 +47,10 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
-    alternateLocale: "es_ES",
+    locale: "es_CO",
+    alternateLocale: "en_US",
     url: SITE_URL,
-    siteName: "Steven Patiño Urquijo — Portfolio",
+    siteName: "Portafolio de Steven Patiño Urquijo",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
@@ -74,8 +72,8 @@ const archivo = Archivo({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f4f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1220" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f2e6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1b27" },
   ],
 };
 
@@ -86,7 +84,8 @@ export default function RootLayout({
 }) {
   return (
     <html
-      lang="en"
+      lang="es"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${archivo.variable} ${GeistMono.variable} antialiased`}
     >
@@ -98,7 +97,7 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "Person",
               name: "Steven Patiño Urquijo",
-              jobTitle: "Systems Engineer & Full Stack Developer",
+              jobTitle: "Ingeniero de sistemas y desarrollador full stack",
               description: SITE_DESCRIPTION,
               url: SITE_URL,
               sameAs: [
@@ -112,7 +111,7 @@ export default function RootLayout({
               },
               email: "steven230500@outlook.com",
               telephone: "+57 3022908439",
-              nationality: "Colombian",
+              nationality: { "@type": "Country", name: "Colombia" },
               alumniOf: {
                 "@type": "EducationalOrganization",
                 name: "Universidad Nacional Abierta y a Distancia UNAD",
@@ -127,9 +126,9 @@ export default function RootLayout({
                 "React Native",
                 "AWS",
                 "Firebase",
-                "Mobile Development",
-                "Web Development",
-                "Full Stack Development",
+                "Desarrollo móvil",
+                "Desarrollo web",
+                "Desarrollo full stack",
                 "Docker",
                 "CI/CD",
               ],

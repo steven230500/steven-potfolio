@@ -9,57 +9,75 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: portfolio-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: SSH into droplet and deploy
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@v4
         with:
+          ref: main
+          persist-credentials: false
+      - name: Prepare matching release
+        id: release
+        env:
+          BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$BUILD_SHA" ]; then
+            echo 'Skipping superseded build'
+            exit 0
+          fi
+          echo "compose=$(base64 -w0 docker-compose.prod.yml)" >> "$GITHUB_OUTPUT"
+      - name: SSH into droplet and deploy
+        if: steps.release.outputs.compose != ''
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          COMPOSE_DATA: ${{ steps.release.outputs.compose }}
+          IMAGE_TAG: sha-${{ github.event.workflow_run.head_sha }}
+          SERVER_PATH: ${{ secrets.SERVER_PATH }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CONTACT_TO: ${{ secrets.CONTACT_TO }}
+          CONTACT_FROM: ${{ secrets.CONTACT_FROM }}
+          RECAPTCHA_SECRET_KEY: ${{ secrets.RECAPTCHA_SECRET_KEY }}
+          NEXT_PUBLIC_RECAPTCHA_SITE_KEY: ${{ secrets.NEXT_PUBLIC_RECAPTCHA_SITE_KEY }}
+        with:
+          envs: COMPOSE_DATA,IMAGE_TAG,SERVER_PATH,RESEND_API_KEY,CONTACT_TO,CONTACT_FROM,RECAPTCHA_SECRET_KEY,NEXT_PUBLIC_RECAPTCHA_SITE_KEY
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: 22
-          script_stop: true
           script: |
-            set -euo pipefail
+            set -eu
+            umask 077
+            : "${SERVER_PATH:?}" "${IMAGE_TAG:?}" "${COMPOSE_DATA:?}"
 
-            # Docker / Compose check
-            if ! command -v docker >/dev/null 2>&1; then
-              curl -fsSL https://get.docker.com | sh
-            fi
             if docker compose version >/dev/null 2>&1; then
               COMPOSE="docker compose"
-            else
-              sudo curl -L "https://github.com/docker/compose/releases/download/v2.29.2/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-              sudo chmod +x /usr/local/bin/docker-compose
+            elif docker-compose version >/dev/null 2>&1; then
               COMPOSE="docker-compose"
+            else
+              echo 'Docker Compose v2 is required' >&2
+              exit 1
             fi
+            $COMPOSE up --help | grep -q -- '--wait-timeout'
 
-            # External network for the shared Caddy proxy
-            docker network inspect infra_infra_network >/dev/null 2>&1 || docker network create infra_infra_network
+            docker network inspect infra_infra_network >/dev/null
 
             # Deployment app folder
-            SERVER_PATH="${{ secrets.SERVER_PATH }}"
             mkdir -p "$SERVER_PATH"
             cd "$SERVER_PATH"
-
-            # Pull compose file from repo directly
-            rm -rf temp_repo
-            git clone https://github.com/steven230500/steven-potfolio.git temp_repo
-            cp temp_repo/docker-compose.prod.yml docker-compose.yml
-            rm -rf temp_repo
-
-            # Runtime secrets - written as a single printf, not a heredoc.
-            # appleboy/ssh-action wraps every line of this script with its own
-            # exit-code tracking (for script_stop), which can corrupt multi-line
-            # heredoc bodies by injecting garbage between each line.
-            printf 'RESEND_API_KEY=%s\nCONTACT_TO=%s\nCONTACT_FROM=%s\nRECAPTCHA_SECRET_KEY=%s\nNEXT_PUBLIC_RECAPTCHA_SITE_KEY=%s\n' "${{ secrets.RESEND_API_KEY }}" "${{ secrets.CONTACT_TO }}" "${{ secrets.CONTACT_FROM }}" "${{ secrets.RECAPTCHA_SECRET_KEY }}" "${{ secrets.NEXT_PUBLIC_RECAPTCHA_SITE_KEY }}" > .env
+            printf '%s' "$COMPOSE_DATA" | base64 -d > docker-compose.yml.new
+            printf 'IMAGE_TAG=%s\nRESEND_API_KEY=%s\nCONTACT_TO=%s\nCONTACT_FROM=%s\nRECAPTCHA_SECRET_KEY=%s\nNEXT_PUBLIC_RECAPTCHA_SITE_KEY=%s\n' "$IMAGE_TAG" "${RESEND_API_KEY:-}" "${CONTACT_TO:-}" "${CONTACT_FROM:-}" "${RECAPTCHA_SECRET_KEY:-}" "${NEXT_PUBLIC_RECAPTCHA_SITE_KEY:-}" > .env.new
+            docker pull "ghcr.io/steven230500/steven-portfolio:$IMAGE_TAG"
+            mv .env.new .env
+            mv docker-compose.yml.new docker-compose.yml
 
             # Pull & Up
-            $COMPOSE pull
-            $COMPOSE up -d --remove-orphans
+            $COMPOSE up -d --wait --wait-timeout 90
 
             echo "=== Estado ==="
             $COMPOSE ps

@@ -1,4 +1,6 @@
-# Sistema de diseño Añil, portafolio de Steven Patiño
+# Archivo: sistema de diseño Añil, portafolio de Steven Patiño
+
+La dirección vigente del portafolio está en [CAMPAIGN.md](./CAMPAIGN.md). Esta versión queda como referencia histórica.
 
 Versión 2 (noviembre 2026). Reemplaza el sistema "consola" (fondo tinta, acento ámbar y etiquetas mono en mayúsculas).
 

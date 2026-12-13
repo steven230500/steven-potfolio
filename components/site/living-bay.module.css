@@ -1,0 +1,93 @@
+.bay {
+  --canvas: #fff5d9;
+  --fold: #d7b582;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bay[data-night=true] {
+  --canvas: #a9bed0;
+  --fold: #677f9a;
+}
+
+.crossing { animation: tack 116s linear -21s infinite; }
+.bob { animation: bob 2.8s steps(3) infinite alternate; }
+.wake { animation: trail 1.8s steps(5) infinite; }
+.glide { animation: soar 17s ease-in-out -4s infinite alternate; }
+.wings { animation: flap 3.3s steps(3) infinite; }
+.glint { opacity: .45; animation: ripple 4.6s steps(8) infinite; }
+.glint:nth-child(2) { animation-delay: -1.7s; }
+.glint:nth-child(3) { animation-delay: -3.2s; }
+.smoke { opacity: 0; animation: drift 6s linear infinite; }
+.beacon { opacity: .6; animation: shine 5.4s ease-in-out infinite; }
+.firefly { opacity: .65; animation: hover 6.8s ease-in-out infinite; }
+
+@keyframes tack {
+  0% { transform: translate(-88px, 18px); }
+  32% { transform: translate(70px, -17px); }
+  70% { transform: translate(258px, -24px); }
+  100% { transform: translate(408px, -21px); }
+}
+
+@keyframes bob {
+  from { transform: translateY(-.6px) rotate(-3deg); }
+  to { transform: translateY(.6px) rotate(3deg); }
+}
+
+@keyframes trail {
+  from { transform: translate(1px, 0); opacity: .9; }
+  to { transform: translate(-3px, 1px); opacity: .1; }
+}
+
+@keyframes soar {
+  0% { transform: translate(-55px, -26px) rotate(-12deg); }
+  48% { transform: translate(7px, 6px) rotate(9deg); }
+  100% { transform: translate(78px, 14px) rotate(-15deg); }
+}
+
+@keyframes flap {
+  0%, 32%, 64%, 100% { transform: scaleY(1); }
+  16%, 48% { transform: scaleY(-.65); }
+  78% { transform: scaleY(.6); }
+}
+
+@keyframes ripple {
+  0% { opacity: 0; transform: translate(-8px, 4px); }
+  45% { opacity: .85; }
+  100% { opacity: 0; transform: translate(10px, -2px); }
+}
+
+@keyframes drift {
+  0% { opacity: 0; transform: scale(.45); }
+  18% { opacity: .42; }
+  50% { transform: translate(-6px, -24px) scale(1); }
+  100% { opacity: 0; transform: translate(-26px, -48px) scale(1.55); }
+}
+
+@keyframes shine {
+  0%, 100% { opacity: .25; }
+  40% { opacity: .95; }
+  55% { opacity: .75; }
+}
+
+@keyframes hover {
+  0%, 100% { opacity: .08; }
+  34% { transform: translate(-8px, -11px); opacity: 1; }
+  62% { opacity: .3; }
+  80% { transform: translate(5px, -6px); opacity: .8; }
+}
+
+.bay[data-paused=true] * { animation-play-state: paused; }
+
+@container (max-width: 440px) {
+  .bay { shape-rendering: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay * { animation: none; }
+}

@@ -10,18 +10,20 @@
 
 :root {
   /* Semantic roles — light ("cal", lime-washed wall in daylight) */
-  --bg: #f3f4f0;
-  --surface: #ffffff;
-  --surface-2: #e9ebe5;
-  --line: #d6d9d1;
-  --line-strong: #b9bdb3;
-  --text: #141821;
-  --text-2: #4a5263;
-  --text-3: #737b8c;
-  --accent: #2e3fd1;
-  --accent-hover: #2232b8;
+  --font-display: Georgia, "Times New Roman", serif;
+  --gold: #a47d39;
+  --bg: #f7f2e6;
+  --surface: #fffaf0;
+  --surface-2: #ede6d4;
+  --line: #d9ceb5;
+  --line-strong: #b7a888;
+  --text: #182d36;
+  --text-2: #435557;
+  --text-3: #626459;
+  --accent: #125c60;
+  --accent-hover: #0e4347;
   --accent-ink: #ffffff;
-  --accent-soft: #e2e5fa;
+  --accent-soft: #d9e7df;
   --live: #1b8049;
 
   /* Motion */
@@ -30,13 +32,12 @@
   --dur-1: 120ms; /* color / opacity feedback */
   --dur-2: 220ms; /* small state change: toggle, icon swap */
   --dur-3: 420ms; /* layout change: expand, collapse */
-  --dur-4: 1100ms; /* the one orchestrated moment: hero entrance */
 
   /* Layout */
   --gutter: clamp(1rem, 4vw, 2.5rem);
   --measure: 38rem; /* ~68ch body copy */
   --page: 72rem;
-  --header-h: 4.5rem; /* floating pill + its top offset */
+  --header-h: 0px;
 
   /* shadcn/ui compatibility aliases (components/ui) */
   --background: var(--bg);
@@ -64,18 +65,19 @@
 
 .dark {
   /* Semantic roles — dark ("bahía de noche", the bay after sunset) */
-  --bg: #0d1220;
-  --surface: #131a2b;
-  --surface-2: #1a2236;
-  --line: #252f47;
-  --line-strong: #36425f;
-  --text: #e8ebf3;
-  --text-2: #a3abbf;
-  --text-3: #727c95;
-  --accent: #9aabff;
-  --accent-hover: #b4c1ff;
+  --gold: #dfbd7a;
+  --bg: #0d1b27;
+  --surface: #142633;
+  --surface-2: #203642;
+  --line: #304452;
+  --line-strong: #59717a;
+  --text: #fff3db;
+  --text-2: #c2cecc;
+  --text-3: #a5b4b4;
+  --accent: #99dfcf;
+  --accent-hover: #bef3e6;
   --accent-ink: #0d1220;
-  --accent-soft: #1d2650;
+  --accent-soft: #173c40;
   --live: #5fd08a;
   --destructive: #ef5350;
 
@@ -151,7 +153,7 @@
     @apply border-line;
   }
   html {
-    scroll-padding-top: calc(var(--header-h) + 1.5rem);
+    scroll-padding-top: var(--header-h);
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -192,63 +194,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ───────────── Motion 1: hero entrance (the one orchestrated moment) ───────────── */
-
-@keyframes hero-line {
-  from {
-    transform: translateY(105%);
-    font-variation-settings: "wdth" 62;
-  }
-  60% {
-    font-variation-settings: "wdth" 62;
-  }
-  to {
-    transform: translateY(0);
-    font-variation-settings: "wdth" 125;
-  }
-}
-@keyframes hero-fade {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.hero-line {
-  display: block;
-  overflow: clip;
-  padding-bottom: 0.04em;
-}
-.hero-line > span {
-  display: inline-block;
-  font-variation-settings: "wdth" 125;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hero-line > span {
-    animation: hero-line var(--dur-4) var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 90ms + 80ms);
-  }
-  .hero-after {
-    animation: hero-fade 700ms var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 70ms + 650ms);
-  }
-}
-
-/* ───────────── Motion 2: scroll-driven (progress only, never decoration) ───────────── */
-
-@keyframes grow-x {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
 @keyframes grow-y {
   from {
     transform: scaleY(0);
@@ -258,10 +203,6 @@
   }
 }
 
-.scroll-progress {
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-}
 .timeline-fill {
   transform-origin: 50% 0;
   transform: scaleY(1);
@@ -269,10 +210,6 @@
 
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .scroll-progress {
-      animation: grow-x linear both;
-      animation-timeline: scroll(root block);
-    }
     .timeline-fill {
       animation: grow-y linear both;
       animation-timeline: view();
@@ -333,6 +270,22 @@
 }
 html.vt-theme::view-transition-new(root) {
   animation: reveal-circle 520ms var(--ease-in-out);
+}
+@keyframes hero-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes journey-out {
+  to { opacity: 0; transform: scale(1.08); }
+}
+@keyframes journey-in {
+  from { opacity: 0; transform: translateY(1.25rem); }
+}
+html.vt-journey::view-transition-old(root) {
+  animation: journey-out 320ms ease-in both;
+}
+html.vt-journey::view-transition-new(root) {
+  animation: journey-in 400ms 150ms var(--ease-out) both;
 }
 html.vt-fade::view-transition-old(root) {
   animation: 180ms var(--ease-out) both reverse hero-fade;
