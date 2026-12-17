@@ -1,0 +1,53 @@
+.conversation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  color: var(--paper);
+}
+
+.speech {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.conversation button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #56737d;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.conversation button:hover,
+.conversation button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.conversation button[aria-pressed="true"] {
+  border-left-width: 4px;
+  padding-left: 9px;
+  background: #ffda9012;
+}
+
+.conversation .travel {
+  justify-content: center;
+  border-color: transparent;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.conversation .travel:hover {
+  background: var(--paper);
+  color: var(--ink);
+}

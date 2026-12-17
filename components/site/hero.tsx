@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { BookOpen, BriefcaseBusiness, ChevronRight, Gem, Mail, Map, MapPin, Music, Music2, UserRound, Volume2, VolumeX } from "lucide-react"
+import Link from "next/link"
+import { BookOpen, BriefcaseBusiness, ChevronRight, Compass, Gem, Mail, Map, MapPin, Music, Music2, UserRound, Volume2, VolumeX } from "lucide-react"
+import { restore } from "@/lib/harbor/progress"
 import { useCampaignAudio } from "@/hooks/use-campaign-audio"
 import { useLanguage } from "@/lib/language-context"
 import { ThemeToggle } from "./theme-toggle"
@@ -13,6 +15,12 @@ import styles from "./campaign.module.css"
 
 const icons = { work: BriefcaseBusiness, experience: BookOpen, stack: Gem, about: UserRound, contact: Mail }
 const storageKey = "bay.seals.v1"
+const walkMissions = 7
+
+function restoreWalk() {
+  const saved = restore()
+  return saved ? Number(saved.boarded) + Number(saved.repaired) + Number(saved.projected) + saved.seals.length : null
+}
 
 function restoreSeals(): ChapterId[] {
   try {
@@ -29,9 +37,17 @@ export function Hero() {
   const [reading, setReading] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
   const [seals, setSeals] = useState<ChapterId[] | null>(null)
+  const [walk, setWalk] = useState<number | null>(null)
   const { enabled, toggle, play, musicEnabled, toggleMusic } = useCampaignAudio(selected, seals?.length === CHAPTERS.length)
   const menu = useRef<HTMLElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const sync = () => setWalk(restoreWalk())
+    sync()
+    window.addEventListener("pageshow", sync)
+    return () => window.removeEventListener("pageshow", sync)
+  }, [])
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => setReading(entry.intersectionRatio < .08), { threshold: .08 })
@@ -145,6 +161,22 @@ export function Hero() {
       <div className={styles.intro}>
         <h1 id="hero-title">Steven Patiño</h1>
         <p>{spanish ? "Ingeniero de sistemas" : "Systems engineer"} <span>✦</span> Full Stack Developer</p>
+        <Link href="/puerto" prefetch={false} className={styles.quest} data-progress={walk !== null}>
+          <span className={styles.questSigil} aria-hidden="true"><Compass size={26} strokeWidth={1.5} /></span>
+          <span className={styles.questText}>
+            <small>{walk !== null ? (spanish ? "Partida guardada" : "Saved journey") : (spanish ? "Nueva aventura" : "New adventure")}</small>
+            <strong>{walk !== null ? (spanish ? "Continuar en Cartagena" : "Continue in Cartagena") : (spanish ? "Explorar Cartagena" : "Explore Cartagena")}</strong>
+            <span className={styles.questMeta}>
+              <span className={styles.questPips} aria-hidden="true">
+                {Array.from({ length: walkMissions }, (_, index) => <i key={index} data-done={walk !== null && index < walk} />)}
+              </span>
+              {walk !== null
+                ? `${walk}/${walkMissions} ${spanish ? "misiones" : "missions"}`
+                : `${walkMissions} ${spanish ? "misiones" : "missions"}`}
+            </span>
+          </span>
+          <ChevronRight className={styles.questGo} size={24} aria-hidden="true" />
+        </Link>
         <nav ref={menu} className={styles.menu} aria-label={spanish ? "Capítulos" : "Chapters"}>
           {CHAPTERS.map((id, index) => {
             const Icon = icons[id]

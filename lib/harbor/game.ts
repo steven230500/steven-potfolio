@@ -1,0 +1,408 @@
+import { CANVAS, Game, Scale, Scene } from "phaser"
+import { createNavigation, type Point } from "./navigation"
+import { spriteSheet } from "./sprites"
+import { nightTexture } from "./lighting"
+import { localSheet } from "./locals"
+import { vaultTexture } from "./vault"
+import { captain, districts, exits, neighbors, promenades, type District, type Stop } from "./plaza"
+
+type Events = {
+  ready: () => void
+  failed: () => void
+  arrive: (stop: Exclude<Stop, "gate" | "archive">) => void
+  travel: (district: District) => void
+  initial: District
+  night: boolean
+  still: boolean
+  nearby: (stop: Stop | null) => void
+  step: () => void
+  markers: Record<Stop, HTMLElement>
+}
+
+const width = 1800
+const height = 1200
+const distance = (first: Point, second: Point) => Math.hypot(first.x - second.x, first.y - second.y)
+const clamp = (value: number, max: number) => Math.max(0, Math.min(value, max))
+const directions: Record<string, Point> = {
+  w: { x: 0, y: -1 }, s: { x: 0, y: 1 }, a: { x: -1, y: 0 }, d: { x: 1, y: 0 },
+  arrowup: { x: 0, y: -1 }, arrowdown: { x: 0, y: 1 }, arrowleft: { x: -1, y: 0 }, arrowright: { x: 1, y: 0 },
+}
+
+export function mountHarbor(parent: HTMLElement, events: Events) {
+  const footprint = ({ x, y }: Point) => [
+    { x: x - 24, y }, { x, y: y - 13 }, { x: x + 24, y }, { x, y: y + 13 },
+  ]
+  const routes = {
+    vault: createNavigation(districts.vault.boundary),
+    sanfelipe: createNavigation(districts.sanfelipe.boundary),
+    pegasos: createNavigation(districts.pegasos.boundary, [footprint(captain), footprint(neighbors.pegasos)]),
+    getsemani: createNavigation(districts.getsemani.boundary, [footprint(neighbors.getsemani)]),
+  }
+  function neighbor() {
+    return district === "pegasos" || district === "getsemani" ? neighbors[district] : null
+  }
+
+  const held = new Set<string>()
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
+  let stick = { x: 0, y: 0 }
+  let district = events.initial
+  let night = events.night
+  let still = events.still
+  let position = districts[district].start
+  let stops: Partial<Record<Stop, Point>> = districts[district].stops
+  let path: Point[] = []
+  let destination: Stop | null = null
+  let onward: Stop | null = null
+  let nearby: Stop | null = null
+  let paused = false
+  let loaded = false
+  let disposed = false
+
+  function stop() {
+    held.clear()
+    stick = { x: 0, y: 0 }
+    path = []
+    destination = null
+    onward = null
+  }
+
+  function walk(target: Point, action: Stop | null) {
+    if (!loaded || paused) return
+    stop()
+    path = routes[district].route(position, target)
+    destination = action
+  }
+
+  function visit(action: Stop) {
+    const target = stops[action]
+    if (target) walk(target, action)
+    else if (loaded && !paused && stops.gate) {
+      if (stops.archive && action in districts.vault.stops) walk(stops.archive, "archive")
+      else walk(stops.gate, "gate")
+      onward = action
+    }
+  }
+
+  function keyName(event: KeyboardEvent) {
+    return event.code.startsWith("Key") ? event.code.slice(3).toLowerCase() : event.key.toLowerCase()
+  }
+
+  function press(event: KeyboardEvent) {
+    if (event.key === "Meta") held.clear()
+    if (paused || !loaded || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return
+    const key = keyName(event)
+    if (Object.hasOwn(directions, key) || key === "shift") {
+      event.preventDefault()
+      held.add(key)
+    } else if (key === "escape") {
+      stop()
+    } else if (nearby && !event.repeat && (key === "e" || (key === "enter" && !(event.target as Element)?.closest("button,a")))) {
+      event.preventDefault()
+      visit(nearby)
+    }
+  }
+
+  function release(event: KeyboardEvent) {
+    held.delete(keyName(event))
+  }
+
+  class HarborScene extends Scene {
+    private background!: Phaser.GameObjects.Image
+    private light?: Phaser.GameObjects.Image
+    private neighbor!: Phaser.GameObjects.Image
+    private neighborShadow!: Phaser.GameObjects.Ellipse
+    private walker!: Phaser.GameObjects.Image
+    private walkerShadow!: Phaser.GameObjects.Ellipse
+    private traveled = 0
+    private captainShadow!: Phaser.GameObjects.Ellipse
+    private tomas!: Phaser.GameObjects.Image
+    private glints!: Phaser.GameObjects.Graphics
+    private player!: Phaser.GameObjects.Image
+    private shadow!: Phaser.GameObjects.Ellipse
+    private target!: Phaser.GameObjects.Ellipse
+    private walked = 0
+    private facing = 0
+    private offset = { x: 0, y: 0 }
+    private zoom = 1
+
+    preload() {
+      this.load.once("loaderror", () => { if (!disposed) events.failed() })
+      this.load.image("sanfelipe", "/sanfelipe.webp")
+      this.load.image("pegasos", "/pegasos.webp")
+      this.load.image("getsemani", "/getsemani.webp")
+    }
+
+    create() {
+      if (disposed || !this.textures.exists("sanfelipe") || !this.textures.exists("pegasos") || !this.textures.exists("getsemani")) return
+      this.background = this.add.image(0, 0, district).setOrigin(0).setDisplaySize(width, height)
+      this.glints = this.add.graphics()
+      for (const actor of ["steven", "tomas", "vendor", "musician", "walker"] as const) {
+        const texture = this.textures.addCanvas(actor, actor === "steven" || actor === "tomas" ? spriteSheet(actor) : localSheet(actor))!
+        for (let frame = 0; frame < 12; frame++) texture.add(frame, 0, frame * 40, 0, 40, 48)
+      }
+      this.neighbor = this.add.image(0, 0, "vendor", 0).setOrigin(.5, 46 / 48).setScale(1.8)
+      this.neighborShadow = this.add.ellipse(0, 0, 48, 15, 0x281526, .36)
+      this.walker = this.add.image(0, 0, "walker", 0).setOrigin(.5, 46 / 48).setScale(1.65)
+      this.walkerShadow = this.add.ellipse(0, 0, 40, 12, 0x281526, .32)
+      this.target = this.add.ellipse(0, 0, 36, 17, 0xffefb7, .42).setStrokeStyle(3, 0xfff4bf).setVisible(false)
+      this.captainShadow = this.add.ellipse(captain.x, captain.y, 48, 15, 0x281526, .36)
+      this.tomas = this.add.image(captain.x, captain.y, "tomas", 0).setOrigin(.5, 46 / 48).setScale(1.8).setDepth(captain.y)
+      this.shadow = this.add.ellipse(0, 0, 46, 15, 0x281526, .38)
+      this.player = this.add.image(0, 0, "steven", 0).setOrigin(.5, 46 / 48).setScale(1.8)
+      this.displayDistrict()
+      this.scale.on("resize", this.layout, this)
+      this.events.once("shutdown", () => this.scale.off("resize", this.layout, this))
+      this.game.canvas.onpointerdown = event => {
+        if (event.button || !event.isPrimary || paused) return
+        const rect = this.game.canvas.getBoundingClientRect()
+        const point = { x: (event.clientX - rect.left) / this.zoom + this.offset.x, y: (event.clientY - rect.top) / this.zoom + this.offset.y }
+        for (const key of Object.keys(stops) as Stop[]) {
+          const target = key === "talk" ? captain : key === "neighbor" ? neighbor()! : stops[key]!
+          const radius = key === "talk" || key === "neighbor" ? 38 : 60
+          const reach = key === "projection" ? 196 : 106
+          if (Math.abs(point.x - target.x) < radius && point.y > target.y - reach && point.y < target.y + 14) {
+            visit(key)
+            return
+          }
+        }
+        walk(point, null)
+      }
+      loaded = true
+      events.ready()
+    }
+
+    illuminate(animate: boolean) {
+      if (night) {
+        const key = district + "-night"
+        if (!this.textures.exists(key)) this.textures.addCanvas(key, nightTexture(district))
+        if (!this.light) this.light = this.add.image(0, 0, key).setOrigin(0).setAlpha(0).setDepth(-1)
+        this.light.setTexture(key)
+      }
+      if (!this.light) return
+      this.tweens.killTweensOf(this.light)
+      const alpha = night ? 1 : 0
+      if (animate && !reduced.matches) this.tweens.add({ targets: this.light, alpha, duration: 650 })
+      else this.light.setAlpha(alpha)
+    }
+
+    private promenade(delta: number) {
+      if (district === "vault" || district === "sanfelipe") return
+      const lane = promenades[district]
+      const span = lane.right - lane.left
+      if (!still && !reduced.matches) this.traveled += delta * .066
+      const leg = this.traveled % (2 * span)
+      const horizontal = lane.left + Math.min(leg, 2 * span - leg)
+      const stride = still || reduced.matches ? 0 : [0, 1, 0, 2][Math.floor(leg / 9) % 4]
+      const opacity = distance(position, { x: horizontal, y: lane.y }) < 62 ? .38 : 1
+      this.walker.setPosition(horizontal, lane.y).setDepth(lane.y).setAlpha(opacity).setFrame((leg < span ? 6 : 3) + stride)
+      this.walkerShadow.setPosition(horizontal, lane.y).setAlpha(opacity)
+    }
+
+    private displayDistrict() {
+      if (district === "vault" && !this.textures.exists("vault")) this.textures.addCanvas("vault", vaultTexture())
+      this.background.setTexture(district).setDisplaySize(width, height).setDepth(-2)
+      this.illuminate(false)
+      const local = neighbor()
+      for (const actor of [this.neighbor, this.neighborShadow, this.walker, this.walkerShadow]) actor.setVisible(!!local)
+      if (local) {
+        this.neighbor.setTexture(district === "pegasos" ? "vendor" : "musician", 0).setPosition(local.x, local.y).setDepth(local.y)
+        this.neighborShadow.setPosition(local.x, local.y)
+      }
+      this.traveled = district === "pegasos" ? 450 : 220
+      this.promenade(0)
+      this.tomas.setVisible(district === "pegasos")
+      this.captainShadow.setVisible(district === "pegasos")
+      this.player.setPosition(position.x, position.y).setFrame(0)
+      this.shadow.setPosition(position.x, position.y)
+      this.facing = 0
+      this.layout()
+    }
+
+    private cross(next: District) {
+      district = next
+      stops = districts[district].stops
+      position = districts[district].start
+      nearby = null
+      events.nearby(null)
+      this.displayDistrict()
+      if (!reduced.matches) this.cameras.main.fadeIn(360, 6, 27, 38)
+      events.travel(district)
+    }
+
+    private layout() {
+      const size = this.scale.gameSize
+      this.zoom = district === "sanfelipe" || district === "vault"
+        ? Math.max(size.width / 1780, size.height / height, .5)
+        : Math.max(.66, size.width / 1570, size.height / 1110)
+      this.cameras.main.setOrigin(0, 0).setZoom(this.zoom)
+      this.follow(1)
+    }
+
+    private water(time: number) {
+      this.glints.clear()
+      if (still || reduced.matches || district !== "pegasos") return
+      for (let index = 0; index < 38; index++) {
+        const phase = time / 920 + index * 1.7
+        const strength = Math.max(0, Math.sin(phase)) ** 4
+        const left = (index % 2 ? 505 : 970) + index * 89 % 172
+        const top = 990 + index * 71 % 201
+        this.glints.fillStyle(night ? 0xafdafa : 0xfff8c8, strength * (night ? .38 : .8))
+        this.glints.fillRect(left + Math.cos(phase) * 7, top, 17 * strength, 2)
+      }
+    }
+
+    private follow(blend: number) {
+      const visibleWidth = this.scale.width / this.zoom
+      const visibleHeight = this.scale.height / this.zoom
+      this.offset.x += (clamp(position.x - visibleWidth / 2, width - visibleWidth) - this.offset.x) * blend
+      const focus = district === "sanfelipe" && this.scale.height > 540 ? .74 : .67
+      this.offset.y += (clamp(position.y - visibleHeight * focus, height - visibleHeight) - this.offset.y) * blend
+      this.cameras.main.setScroll(this.offset.x, this.offset.y)
+      const local = neighbor() ?? { x: -100, y: -100 }
+      const bubbleX = Math.round((local.x - this.offset.x) * this.zoom)
+      const bubbleY = Math.round((local.y - this.offset.y - 94) * this.zoom)
+      let showBubble = bubbleX >= 25 && bubbleX <= this.scale.width - 25 &&
+        bubbleY >= 172 && bubbleY < this.scale.height - 130
+      const occupied: { left: number; top: number; half: number }[] = []
+      const pins = (Object.keys(stops) as Stop[]).filter(name => name !== "neighbor")
+      pins.sort((first, second) => distance(position, stops[first]!) - distance(position, stops[second]!))
+      for (const name of pins) {
+        const at = name === "talk" ? captain : stops[name]!
+        const lift = name === "archive" || name === "cartography" ? 145 : name === "projection" ? 136 : name === "talk" ? 90 : name === "gate" && district === "pegasos" ? 132 : 70
+        const projected = Math.round((at.x - this.offset.x) * this.zoom)
+        const anchor = Math.round((at.y - this.offset.y) * this.zoom)
+        const compact = this.scale.height <= 540 && this.scale.width >= 500
+        const top = Math.max(compact ? 104 : 76, anchor - Math.round(lift * this.zoom))
+        const half = name === "talk" ? 51 : compact ? 56 : 69
+        const min = compact && top < 160 ? 124 + half : half
+        const max = this.scale.width - (compact && top < 160 ? 150 + half : half)
+        const left = Math.min(max, Math.max(min, projected))
+        const underHeader = !compact && top < 168 && (left < 196 || left > this.scale.width - 220)
+        const fixedGate = name === "gate" && (district === "vault" || this.scale.width <= 960 || this.scale.height <= 540)
+        const clash = occupied.some(pin => Math.abs(pin.left - left) < pin.half + half && Math.abs(pin.top - top) < 50)
+        const hidden = clash || Math.abs(left - projected) > 110 || underHeader || anchor < 60 || top > this.scale.height - 126
+        if (!hidden && !fixedGate) occupied.push({ left, top, half })
+        if (!hidden && Math.abs(left - bubbleX) < half + 27 && Math.abs(top - bubbleY) < 52) showBubble = false
+        const pin = events.markers[name]
+        pin.style.setProperty("--placement", `translate3d(${left}px,${top}px,0) translate(-50%,-100%)`)
+        pin.style.setProperty("--visibility", hidden ? "hidden" : "visible")
+      }
+      const bubble = events.markers.neighbor
+      bubble.style.setProperty("--placement", `translate3d(${bubbleX}px,${bubbleY}px,0) translate(-50%,-100%)`)
+      bubble.style.setProperty("--visibility", showBubble ? "visible" : "hidden")
+    }
+
+    update(time: number, delta: number) {
+      if (!loaded || disposed || paused) return
+      this.water(time)
+      const move = { ...stick }
+      for (const key of held) {
+        const vector = directions[key]
+        if (vector) { move.x += vector.x; move.y += vector.y }
+      }
+      const elapsed = Math.min(delta, 40)
+      const length = Math.hypot(move.x, move.y)
+      const previous = position
+      if (length > .1) {
+        destination = null
+        onward = null
+        path = []
+        const speed = (held.has("shift") ? .30 : .19) * elapsed / Math.max(1, length)
+        position = routes[district].step(position, { x: move.x * speed, y: move.y * speed })
+      } else if (path.length) {
+        const next = path[0]
+        const fraction = Math.min(1, elapsed * .26 / distance(position, next))
+        position = { x: position.x + (next.x - position.x) * fraction, y: position.y + (next.y - position.y) * fraction }
+        if (fraction === 1) path.shift()
+      }
+      const moved = distance(position, previous)
+      if (moved > .01) {
+        const horizontal = position.x - previous.x
+        const vertical = position.y - previous.y
+        this.facing = Math.abs(horizontal) > Math.abs(vertical) ? (horizontal < 0 ? 3 : 6) : (vertical < 0 ? 9 : 0)
+        this.walked += moved
+        if (this.walked >= 42) {
+          this.walked %= 42
+          events.step()
+        }
+      }
+      this.promenade(elapsed)
+      const local = neighbor()
+      if (local) this.neighbor.setFrame(distance(position, local) > 155 ? 0 : position.x > local.x ? 6 : 3)
+      const toward = position.x - captain.x
+      this.tomas.setFrame(Math.abs(toward) < 50 ? 0 : toward > 0 ? 6 : 3)
+      const stride = moved > .01 && !reduced.matches ? [0, 1, 0, 2][Math.floor(this.walked / 10.5)] : 0
+      this.player.setPosition(position.x, position.y).setDepth(position.y).setFrame(this.facing + stride)
+      this.shadow.setPosition(position.x, position.y)
+      const goal = path.at(-1)
+      this.target.setVisible(!!goal)
+      if (goal) this.target.setPosition(goal.x, goal.y)
+      this.follow(reduced.matches ? 1 : 1 - Math.exp(-elapsed / 85))
+      const close = (Object.keys(stops) as Stop[]).find(name =>
+        name === "neighbor" ? local && distance(position, local) < 100 : name === "talk" ? distance(position, captain) < 102 : distance(position, stops[name]!) < 85
+      ) ?? null
+      if (nearby !== close) {
+        nearby = close
+        events.nearby(close)
+      }
+      if (!path.length && destination) {
+        const action = destination
+        const connection = onward
+        stop()
+        if (distance(position, stops[action]!) < 5) {
+          if (action === "gate" || action === "archive") {
+            let next = action === "archive" ? "vault" as const : exits[district]
+            if (action === "gate" && connection && district !== "vault") {
+              next = connection in districts.pegasos.stops ? "pegasos"
+                : connection in districts.getsemani.stops ? "getsemani" : "sanfelipe"
+            }
+            this.cross(next)
+            if (connection) visit(connection)
+          } else events.arrive(action)
+        }
+      }
+    }
+  }
+
+  const scene = new HarborScene()
+  const game = new Game({
+    parent, type: CANVAS, scene, banner: false, autoFocus: false,
+    input: { keyboard: false, mouse: false, touch: false }, audio: { noAudio: true },
+    scale: { mode: Scale.NONE, width: parent.clientWidth, height: parent.clientHeight },
+    backgroundColor: "#102738", pixelArt: true,
+  })
+  const observer = new ResizeObserver(() => {
+    if (disposed || !game.isBooted || !parent.clientWidth || !parent.clientHeight) return
+    if (game.scale.width === parent.clientWidth && game.scale.height === parent.clientHeight) return
+    game.scale.resize(parent.clientWidth, parent.clientHeight)
+    if (paused) game.loop.tick()
+  })
+  observer.observe(parent)
+  window.addEventListener("keydown", press)
+  window.addEventListener("keyup", release)
+  window.addEventListener("blur", stop)
+  return {
+    visit,
+    setStill(value: boolean) { still = value },
+    setNight(value: boolean) {
+      night = value
+      if (loaded) scene.illuminate(true)
+    },
+    steer: (vector: Point) => { stick = vector },
+    pause(value: boolean) {
+      paused = value
+      stop()
+      if (value) game.loop.sleep()
+      else game.loop.wake()
+    },
+    destroy() {
+      disposed = true
+      observer.disconnect()
+      window.removeEventListener("keydown", press)
+      window.removeEventListener("keyup", release)
+      window.removeEventListener("blur", stop)
+      if (paused) game.loop.wake()
+      game.destroy(true)
+    },
+  }
+}

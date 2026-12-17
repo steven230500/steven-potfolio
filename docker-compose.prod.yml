@@ -5,7 +5,19 @@ services:
     env_file: .env
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(4000) }).then(async response => { if (!response.ok || !(await response.text()).includes('hero-title')) process.exit(1) }).catch(() => process.exit(1))"]
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          const fs = require('node:fs')
+          for (const asset of ['pegasos', 'getsemani', 'sanfelipe', 'agency']) {
+            if (!fs.statSync('public/' + asset + '.webp').size) process.exit(1)
+          }
+          Promise.all([['/', 'hero-title'], ['/puerto', 'data-district']].map(async ([path, marker]) => {
+            const response = await fetch('http://127.0.0.1:3000' + path, { signal: AbortSignal.timeout(4000) })
+            if (!response.ok || !(await response.text()).includes(marker)) throw new Error(path)
+          })).catch(() => process.exit(1))
       interval: 10s
       timeout: 5s
       retries: 5
