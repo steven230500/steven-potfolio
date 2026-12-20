@@ -8,12 +8,14 @@ import { vaultTexture } from "./vault"
 import { captain, districts, exits, neighbors, promenades, type District, type Stop } from "./plaza"
 
 type Events = {
-  showPanel: (panel: "atlas" | "journal") => void
+  showPanel: (panel: "atlas" | "journal" | "camera") => void
+  guiding: (target: Stop | "ground" | null) => void
   ready: () => void
   failed: () => void
   arrive: (stop: Exclude<Stop, "gate" | "archive">) => void
   travel: (district: District) => void
   initial: District
+  weather: WeatherMode
   night: boolean
   still: boolean
   nearby: (stop: Stop | null) => void
@@ -58,7 +60,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
   let stick = { x: 0, y: 0 }
   let district = events.initial
   let night = events.night
-  let weather: WeatherMode = "clear"
+  let weather = events.weather
   let still = events.still
   let position = districts[district].start
   let stops: Partial<Record<Stop, Point>> = districts[district].stops
@@ -70,12 +72,29 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
   let loaded = false
   let disposed = false
 
-  function stop() {
-    held.clear()
-    stick = { x: 0, y: 0 }
+  // Publish the final destination once per frame, including across connecting legs.
+  let reported: Stop | "ground" | null = null
+  function reportRoute() {
+    const next = onward ?? destination ?? (path.length ? "ground" : null)
+    if (next === reported) return
+    reported = next
+    events.guiding(next)
+  }
+
+  function clearRoute() {
     path = []
     destination = null
     onward = null
+  }
+
+  function clearInputs() {
+    held.clear()
+    stick = { x: 0, y: 0 }
+  }
+
+  function stop() {
+    clearInputs()
+    clearRoute()
   }
 
   function walk(target: Point, action: Stop | null) {
@@ -106,10 +125,11 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
     if (Object.hasOwn(directions, key) || key === "shift") {
       event.preventDefault()
       held.add(key)
-    } else if ((key === "m" || key === "j") && !event.repeat && !event.shiftKey) {
+    } else if ((key === "m" || key === "j" || key === "c") && !event.repeat && !event.shiftKey) {
       event.preventDefault()
-      events.showPanel(key === "m" ? "atlas" : "journal")
-    } else if (key === "escape") {
+      events.showPanel(key === "m" ? "atlas" : key === "j" ? "journal" : "camera")
+    } else if (key === "escape" && (destination || path.length)) {
+      event.preventDefault()
       stop()
     } else if (nearby && !event.repeat && (key === "e" || (key === "enter" && !(event.target as Element)?.closest("button,a")))) {
       event.preventDefault()
@@ -137,6 +157,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
     private glints!: Phaser.GameObjects.Graphics
     private player!: Phaser.GameObjects.Image
     private shadow!: Phaser.GameObjects.Ellipse
+    private trail!: Phaser.GameObjects.Graphics
     private target!: Phaser.GameObjects.Ellipse
     private walked = 0
     private facing = 0
@@ -154,6 +175,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       if (disposed || !this.textures.exists("sanfelipe") || !this.textures.exists("pegasos") || !this.textures.exists("getsemani")) return
       this.background = this.add.image(0, 0, district).setOrigin(0).setDisplaySize(width, height)
       this.glints = this.add.graphics()
+      this.trail = this.add.graphics()
       for (const actor of ["steven", "tomas", "vendor", "musician", "walker"] as const) {
         const texture = this.textures.addCanvas(actor, actor === "steven" || actor === "tomas" ? spriteSheet(actor) : localSheet(actor))!
         for (let frame = 0; frame < 12; frame++) texture.add(frame, 0, frame * 40, 0, 40, 48)
@@ -280,7 +302,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
     cross(next: District) {
       this.captureDistrict()
       stop()
-      this.target.setVisible(false)
+      this.clearTrail()
       district = next
       stops = districts[district].stops
       position = districts[district].start
@@ -360,6 +382,33 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       bubble.style.setProperty("--visibility", showBubble ? "visible" : "hidden")
     }
 
+    clearTrail() {
+      this.trail.clear()
+      this.target.setVisible(false)
+    }
+
+    private drawTrail() {
+      this.clearTrail()
+      const goal = path.at(-1)
+      if (!goal) return
+      this.target.setVisible(true).setPosition(goal.x, goal.y)
+      // Anchor dots at the destination so they stay on the paving as the player moves.
+      let end = goal
+      let offset = 24
+      for (let i = path.length - 2; i >= -1; i--) {
+        const start = i < 0 ? position : path[i]
+        const length = distance(end, start)
+        for (; offset < length; offset += 23) {
+          const x = Math.round(end.x + (start.x - end.x) * offset / length)
+          const y = Math.round(end.y + (start.y - end.y) * offset / length)
+          this.trail.fillStyle(0x34251a, .8).fillRect(x - 5, y - 4, 10, 9)
+          this.trail.fillStyle(0xffde80).fillRect(x - 3, y - 3, 6, 5)
+        }
+        offset -= length
+        end = start
+      }
+    }
+
     update(time: number, delta: number) {
       if (!loaded || disposed || paused) return
       if (this.outgoing) {
@@ -377,9 +426,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       const length = Math.hypot(move.x, move.y)
       const previous = position
       if (length > .1) {
-        destination = null
-        onward = null
-        path = []
+        clearRoute()
         const speed = (held.has("shift") ? .30 : .19) * elapsed / Math.max(1, length)
         position = routes[district].step(position, { x: move.x * speed, y: move.y * speed })
       } else if (path.length) {
@@ -404,9 +451,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       const stride = moved > .01 && !reduced.matches ? steps[Math.floor(this.walked / 10.5)] : 0
       this.player.setPosition(position.x, position.y).setDepth(position.y).setFrame(this.facing + stride)
       this.shadow.setPosition(position.x, position.y)
-      const goal = path.at(-1)
-      this.target.setVisible(!!goal)
-      if (goal) this.target.setPosition(goal.x, goal.y)
+      if (path.length || this.target.visible) this.drawTrail()
       this.follow(still || reduced.matches ? 1 : 1 - Math.exp(-elapsed / 85), moved > .01)
       const close = (Object.keys(stops) as Stop[]).find(name =>
         name === "neighbor" ? local && distance(position, local) < 100 : name === "talk" ? distance(position, captain) < 102 : distance(position, stops[name]!) < 85
@@ -431,6 +476,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
           } else events.arrive(action)
         }
       }
+      reportRoute()
     }
   }
 
@@ -450,9 +496,24 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
   observer.observe(parent)
   window.addEventListener("keydown", press)
   window.addEventListener("keyup", release)
-  window.addEventListener("blur", stop)
+  window.addEventListener("blur", clearInputs)
   return {
     visit,
+    cancelRoute: clearRoute,
+    cameraView() {
+      if (!loaded || disposed || !paused) return null
+      scene.finishCrossfade()
+      scene.clearTrail()
+      game.loop.tick()
+      // A resize may clear the game canvas while the camera component loads.
+      const photo = document.createElement("canvas")
+      photo.width = game.canvas.width
+      photo.height = game.canvas.height
+      const context = photo.getContext("2d")
+      if (!context) return null
+      context.drawImage(game.canvas, 0, 0)
+      return photo
+    },
     travelTo(next: District) {
       if (loaded && !disposed && next !== district) scene.cross(next)
     },
@@ -461,6 +522,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       if (still && loaded) {
         scene.finishCrossfade()
         scene.illuminate(false)
+        if (paused) game.loop.tick()
       }
     },
     setWeather(value: WeatherMode) {
@@ -477,15 +539,18 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
     pause(value: boolean) {
       paused = value
       stop()
-      if (value) game.loop.sleep()
-      else game.loop.wake()
+      if (value) {
+        if (reported) scene.clearTrail()
+        reportRoute()
+        game.loop.sleep()
+      } else game.loop.wake()
     },
     destroy() {
       disposed = true
       observer.disconnect()
       window.removeEventListener("keydown", press)
       window.removeEventListener("keyup", release)
-      window.removeEventListener("blur", stop)
+      window.removeEventListener("blur", clearInputs)
       if (paused) game.loop.wake()
       game.destroy(true)
     },

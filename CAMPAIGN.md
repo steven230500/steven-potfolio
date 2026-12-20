@@ -129,6 +129,14 @@ En Reserday, Casa Añil y La Trinidad, abrir «Explorar el interior». La misió
 
 Comprobar el regreso a la reserva con la cantidad de pasajeros intacta, los tres hallazgos en el diario tras recargar y la restauración de una partida sin `discoveries`. Cambiar entre lluvia, despejado, atardecer y noche en el puerto y la plaza. Las poses y los saludos de los vecinos y la velocidad del peatón cambian sin desplazar los puntos de interacción.
 
+### Caminatas y cámara de viaje
+
+La línea de puntos muestra el tramo actual. El control inferior indica el destino final y permite cancelar incluso después de cambiar de barrio. También se cancela al caminar manualmente o con Esc.
+
+Abrir la cámara desde el diario o con C. La captura usa la vista pausada del juego y reproduce el clima exterior. El marco añade el nombre del lugar y la firma. Desactivarlo para descargar la escena limpia. Probar la rotación con la vista previa abierta, la descarga en PNG y el regreso al mapa. Las fotos se generan localmente.
+
+En Proyectos, elegir una tecnología para filtrar por la lista de cada proyecto. Limpiar el filtro debe restaurar el listado, la numeración y los expedientes abiertos.
+
 ### CV
 
 La portada y el diario también enlazan a `/cv?modo=resumen`. Comprobar que los desplegables muestran la experiencia, que se puede pasar a todos los proyectos y que la impresión conserva el CV completo.

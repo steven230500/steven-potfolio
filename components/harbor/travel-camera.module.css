@@ -1,0 +1,78 @@
+.camera {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: center;
+}
+
+.preview {
+  display: block;
+  max-width: 100%;
+  max-height: 55dvh;
+  width: auto;
+  height: auto;
+  image-rendering: pixelated;
+  box-shadow: 0 6px 18px #00131b66;
+}
+
+.preview[hidden] {
+  display: none;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+}
+
+.controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.controls input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.controls button:hover:enabled {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.controls button:disabled {
+  cursor: progress;
+  color: var(--paper);
+}
+
+.error {
+  font-weight: 700;
+}
+
+@media (max-height: 480px) and (min-width: 520px) {
+  .camera { grid-template-columns: minmax(0, 1fr) 175px; align-items: center; }
+  .camera > p:first-child { display: none; }
+  .preview { max-height: calc(100dvh - 112px); }
+  .controls { flex-direction: column; }
+}

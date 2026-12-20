@@ -19,6 +19,12 @@ for (const [route, markers] of Object.entries({
   })
 }
 
+test("Filtro de proyectos disponible antes de hidratar la portada", () => {
+  const html = readFileSync(`${output}/index.html`, "utf8")
+  const options = html.match(/<select[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? ""
+  for (const tech of ["Flutter", "Go", "Next.js"]) assert.ok(options.includes(`value="${tech}"`), tech)
+})
+
 test("Imagen social de Cartagena de 1200 × 630", () => {
   const png = readFileSync(`${output}/puerto/opengraph-image.body`)
   assert.equal(png.toString("ascii", 1, 4), "PNG")

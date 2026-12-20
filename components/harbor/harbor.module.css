@@ -476,3 +476,25 @@
   }
   @keyframes orient { from { transform: rotate(-95deg); } 65% { transform: rotate(15deg); } }
 }
+
+.modal[data-panel=camera] { width: min(760px, 100% - 24px); }
+.cameraLink {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  text-align: left;
+  border-radius: 6px;
+  color: var(--gold);
+  font-weight: 650;
+  font-size: 14px;
+  background: #0f3041;
+  border: 1px solid #557785;
+}
+.cameraLink:hover { background: #1c4758; }
+.cameraLink svg:last-child { margin-left: auto; }
+.action[data-guiding] { border-color: #a9f4da; color: #a9f4da; }
+.action[data-guiding] small { color: inherit; }

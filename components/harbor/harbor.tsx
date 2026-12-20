@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { CHAPTERS, type ChapterId } from "@/lib/harbor/chapters"
-import { ArrowLeft, BookOpen, Check, ChevronRight, Languages, Pause, Settings2, Compass, DoorOpen, Map, MessageCircle, Moon, Sun, Volume2, VolumeX, X } from "lucide-react"
+import { ArrowLeft, BookOpen, Camera, Check, ChevronRight, Languages, Pause, Settings2, Compass, DoorOpen, Map, MessageCircle, Moon, Sun, Volume2, VolumeX, X } from "lucide-react"
 import { useHarborAudio } from "@/hooks/use-harbor-audio"
 import { useLanguage } from "@/lib/language-context"
 import type { mountHarbor } from "@/lib/harbor/game"
@@ -27,11 +27,15 @@ import { Projection } from "./projection"
 import { Stamp } from "./stamp"
 import styles from "./harbor.module.css"
 
+const TravelCamera = dynamic(() => import("./travel-camera").then(m => m.TravelCamera), {
+  loading: () => <progress aria-label="Cámara / Camera" />,
+})
+
 const ChapterGuide = dynamic(() => import("@/components/site/chapter-guide").then(m => m.ChapterGuide), {
   loading: () => <progress aria-label="Capítulos / Chapters" />,
 })
 
-type Panel = Exclude<Stop, "gate" | "archive"> | "help" | "journal" | "atlas" | "chapters" | "finale" | "arrival"
+type Panel = Exclude<Stop, "gate" | "archive"> | "help" | "journal" | "atlas" | "chapters" | "finale" | "arrival" | "camera"
 type Engine = ReturnType<typeof mountHarbor>
 const destinations = {
   agency: "reserday", residence: "ihabitar", projection: "introduce",
@@ -60,6 +64,15 @@ function MissionLink({ mission, es }: { mission: Mission; es: boolean }) {
   </div>
 }
 
+function clearDestination() {
+  const address = new URL(location.href)
+  if (address.searchParams.has("mision") || address.searchParams.has("mapa")) {
+    address.searchParams.delete("mapa")
+    address.searchParams.delete("mision")
+    history.replaceState(history.state, "", address)
+  }
+}
+
 export function Harbor() {
   const { language, toggleLanguage } = useLanguage()
   const es = language === "es"
@@ -75,6 +88,8 @@ export function Harbor() {
   const dialog = useRef<HTMLDialogElement>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading")
   const [panel, setPanel] = useState<Panel | null>(null)
+  const [view, setView] = useState<HTMLCanvasElement | null>(null)
+  const [guiding, setGuiding] = useState<Stop | "ground" | null>(null)
   const [nearby, setNearby] = useState<Stop | null>(null)
   const [met, setMet] = useState(false)
   const [boarded, setBoarded] = useState(false)
@@ -127,6 +142,7 @@ export function Harbor() {
   const neighborName = port ? "Rosa" : "Nico"
   const nightLabel = es ? "Modo nocturno" : "Night mode"
   const headings: Record<Panel, [string, string]> = {
+    camera: [names[district], es ? "Cámara de viaje" : "Travel camera"],
     arrival: [es ? "Mar Caribe" : "Caribbean Sea", "Cartagena de Indias"],
     finale: [es ? "Misión final" : "Final mission", es ? "El faro de la bahía" : "The bay lighthouse"],
     chapters: [atlas, es ? "Capítulos" : "Chapters"],
@@ -189,7 +205,8 @@ export function Harbor() {
   const open = useCallback((next: Panel) => {
     releaseStick()
     engine.current?.pause(true)
-    if (next !== "arrival" && next !== "help" && next !== "journal" && next !== "atlas" && next !== "chapters") play(next === "talk" || next === "neighbor" ? "talk" : "door")
+    if (next === "camera") setView(engine.current?.cameraView() ?? null)
+    else if (next !== "arrival" && next !== "help" && next !== "journal" && next !== "atlas" && next !== "chapters") play(next === "talk" || next === "neighbor" ? "talk" : "door")
     setPanel(next)
   }, [play, releaseStick])
 
@@ -220,7 +237,9 @@ export function Harbor() {
         setRepaired(saved.repaired)
         setProjected(saved.projected)
       }
+      let pending = mission
       engine.current = mountHarbor(surface.current, {
+        weather: saved?.weather ?? "clear",
         still: saved?.still ?? false,
         night: saved?.night ?? false,
         initial: initial ?? "pegasos",
@@ -237,10 +256,20 @@ export function Harbor() {
           else if (!saved?.hasGame && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) open("arrival")
         },
         failed: () => setStatus("failed"),
+        guiding: target => {
+          if (pending && pending !== target) {
+            pending = undefined
+            clearDestination()
+          }
+          setGuiding(target)
+        },
         nearby: setNearby,
         markers: markers.current,
         step: () => play("step"),
-        arrive: open,
+        arrive: stop => {
+          pending = undefined
+          open(stop)
+        },
       })
     }).catch(() => { if (active) setStatus("failed") })
     return () => {
@@ -281,14 +310,10 @@ export function Harbor() {
 
   function close(travel?: Stop) {
     if (panel === "talk") setMet(true)
-    const address = new URL(location.href)
-    if (address.searchParams.has("mision") || address.searchParams.has("mapa")) {
-      address.searchParams.delete("mapa")
-      address.searchParams.delete("mision")
-      history.replaceState(history.state, "", address)
-    }
+    clearDestination()
     dialog.current?.close()
     if (document.activeElement === document.body) mapButton.current?.focus({ preventScroll: true })
+    setView(null)
     setPanel(null)
     engine.current?.pause(false)
     if (travel) engine.current?.visit(travel)
@@ -358,14 +383,21 @@ export function Harbor() {
         onLostPointerCapture={event => { if (event.pointerId === stickPointer.current) releaseStick() }}><span /></div>
       <div className={styles.hud}>
         <p className={styles.keys}><kbd>WASD</kbd> {es ? "Caminar" : "Walk"} <kbd>Shift</kbd> {es ? "Correr" : "Run"}</p>
-        <button type="button" className={styles.action} onClick={() => finished ? open("journal") : engine.current?.visit(mission)}>
+        {guiding ? <button type="button" className={styles.action} data-guiding={guiding} onClick={() => engine.current?.cancelRoute()}>
+          <Compass aria-hidden />
+          <span aria-live="polite">
+            <small>{guiding === "ground" ? (es ? "Caminando" : "Walking") : pins[guiding]}</small>
+            {es ? "Cancelar ruta" : "Cancel route"}
+          </span>
+          <X size={18} aria-hidden />
+        </button> : <button type="button" className={styles.action} onClick={() => finished ? open("journal") : engine.current?.visit(mission)}>
           {finished ? <Check /> : mission === "gate" ? <Compass /> : mission === "talk" ? <MessageCircle /> : <DoorOpen />}
           <span aria-live="polite">
             <small>{progress} · {finished ? (es ? "Postal obtenida" : "Postcard earned") : objective?.title ?? (es ? "Misiones" : "Missions")}</small>
             {finished ? journal : labels[mission]}
           </span>
           <ChevronRight size={18} />
-        </button>
+        </button>}
         <p className={styles.keys} aria-live="polite">{nearby ? <><kbd>E</kbd>{labels[nearby]}</> : (es ? "Haz clic para caminar" : "Click to walk")}</p>
       </div>
     </>}
@@ -380,6 +412,7 @@ export function Harbor() {
           </div>
           <button type="button" aria-label={back} title={back} onClick={() => close()}><X size={20} /></button>
         </header>
+        {panel === "camera" && <TravelCamera canvas={view} district={district} night={night} weather={weather} />}
         {panel === "arrival" && <Arrival onFinish={() => close()} />}
         {(panel === "agency" || panel === "residence" || panel === "projection") &&
           <Room key={panel} place={panel} found={discoveries.includes(panel)} onFind={() => {
@@ -444,6 +477,11 @@ export function Harbor() {
           {finished && <button type="button" className={styles.primary} data-finale onClick={() => open("finale")}>
             {beacon ? (es ? "Faro encendido · Conocer a Steven" : "Beacon lit · Meet Steven") : (es ? "Misión final · Encender el faro" : "Final mission · Light the beacon")}
           </button>}
+          <button type="button" className={styles.cameraLink} aria-keyshortcuts="C" data-camera onClick={() => open("camera")}>
+            <Camera size={20} aria-hidden />
+            {es ? "Fotografiar la escena" : "Photograph the scene"}
+            <ChevronRight size={16} aria-hidden />
+          </button>
           <Honors discoveries={discoveries} completed={completed} legends={legends.length} beacon={beacon} visit={close} />
           {!finished && <p className={styles.guide}>{es ? "Elige una misión para caminar hasta ella." : "Choose a mission to walk there."}</p>}
           <div className={styles.entries}>
@@ -515,7 +553,7 @@ export function Harbor() {
           </button>
           <h3 className={styles.collection}>{es ? "Cómo explorar" : "How to explore"}</h3>
           <p className={styles.guide}>{es ? "Toca un destino o arrastra el control para caminar. El mapa permite viajar, cambiar el clima y descubrir leyendas." : "Tap a destination or drag the joystick to walk. Use the map to travel, change the weather and discover legends."}</p>
-          <p className={styles.guide}>{es ? "Flechas o WASD para caminar, Shift para correr y E para interactuar. M abre el mapa, J el diario y Esc cancela el recorrido." : "Use arrows or WASD to walk, Shift to run and E to interact. M opens the map, J the journal and Esc cancels a route."}</p>
+          <p className={styles.guide}>{es ? "Flechas o WASD para caminar, Shift para correr y E para interactuar. M abre el mapa, J el diario, C la cámara y Esc cancela el recorrido." : "Use arrows or WASD to walk, Shift to run and E to interact. M opens the map, J the journal, C the camera and Esc cancels a route."}</p>
           <h3 className={styles.collection}>{names[district]}</h3>
           <div className={styles.routes}>
             {hasNeighbor && <button type="button" className={styles.primary} onClick={() => close("neighbor")}>{labels.neighbor}</button>}

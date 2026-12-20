@@ -9,6 +9,9 @@ import { AppleLogo, GooglePlayLogo, Plus } from "./icons"
 import { TechChip } from "./icons"
 import { Divider, ExternalLink, roman, Section } from "./section"
 import c from "./chapters.module.css"
+import styles from "./work.module.css"
+
+const technologies = Array.from(new Set(projects.flatMap((project) => project.stack))).sort()
 
 /**
  * Signature: a browser frame with the real domain and a real screenshot.
@@ -111,11 +114,13 @@ type Hover = ReturnType<typeof useHoverPreview>
 function ProjectRow({
   project,
   index,
+  hidden,
   defaultOpen,
   hover,
 }: {
   project: Project
   index: number
+  hidden: boolean
   defaultOpen?: boolean
   hover: Hover
 }) {
@@ -124,7 +129,7 @@ function ProjectRow({
   const panelId = useId()
 
   return (
-    <li className="border-t border-line last:border-b">
+    <li hidden={hidden} className="border-t border-line">
       <h3>
         <button
           type="button"
@@ -253,12 +258,51 @@ function ProjectRow({
 export function Work() {
   const { language, t } = useLanguage()
   const hover = useHoverPreview()
+  const es = language === "es"
+  const [technology, setTechnology] = useState("")
+  const selectRef = useRef<HTMLSelectElement>(null)
+  const matches = projects.map((project) => !technology || project.stack.includes(technology))
+  const count = matches.filter(Boolean).length
 
   return (
     <Section id="work" title={t.work.title} lede={t.work.lede}>
-      <ul>
+      <div className={styles.filters}>
+        <label className="flex flex-wrap items-center gap-2">
+          {es ? "Tecnología" : "Technology"}
+          <select
+            ref={selectRef}
+            className={styles.select}
+            value={technology}
+            onChange={(event) => {
+              hover.hide()
+              setTechnology(event.target.value)
+            }}
+          >
+            <option value="">{es ? "Todas" : "All"}</option>
+            {technologies.map((name) => (
+              <option key={name} value={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={!technology}
+          className={styles.clear}
+          onClick={() => {
+            hover.hide()
+            setTechnology("")
+            selectRef.current?.focus()
+          }}
+        >
+          {es ? "Limpiar filtro" : "Clear filter"}
+        </button>
+        <span role="status" aria-atomic="true" className="ml-auto font-mono text-meta">
+          {es ? `${count} de ${projects.length} proyectos` : `${count} of ${projects.length} projects`}
+        </span>
+      </div>
+      <ul className="border-b border-line">
         {projects.map((p, i) => (
-          <ProjectRow key={p.domain} project={p} index={i} defaultOpen={i === 0} hover={hover} />
+          <ProjectRow key={p.domain} project={p} index={i} hidden={!matches[i]} defaultOpen={i === 0} hover={hover} />
         ))}
       </ul>
       {hover.preview}
