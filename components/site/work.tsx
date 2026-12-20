@@ -115,138 +115,129 @@ function ProjectRow({
   project,
   index,
   hidden,
-  defaultOpen,
   hover,
 }: {
   project: Project
   index: number
   hidden: boolean
-  defaultOpen?: boolean
   hover: Hover
 }) {
   const { language, t } = useLanguage()
-  const [open, setOpen] = useState(!!defaultOpen)
+  const [open, setOpen] = useState(false)
   const panelId = useId()
+  const headingId = useId()
 
   return (
     <li hidden={hidden} className="border-t border-line">
-      <h3>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => {
-            setOpen((o) => !o)
-            hover.hide()
-          }}
+      <article aria-labelledby={headingId} className={styles.row}>
+        <header
+          className={styles.head}
           onPointerEnter={() => !open && hover.show(project.image)}
           onPointerLeave={hover.hide}
           onPointerMove={hover.move}
-          className="group flex min-h-11 w-full items-center gap-4 py-5 text-left sm:gap-8 sm:py-6"
         >
-          <span aria-hidden className={cn(c.fileNo, "hidden sm:block")}>
-            {roman(index + 1)}.
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-6">
-            <span
-              className={cn(
-                c.serif,
-                "text-[1.5rem] leading-tight transition-colors duration-[var(--dur-1)] sm:text-[clamp(1.625rem,1.1rem+1.4vw,2.375rem)]",
-                open ? "text-accent" : "text-text group-hover:text-accent",
-              )}
-            >
-              {project.name}
+          <p className={styles.meta}>
+            <span aria-hidden className={c.fileNo}>
+              {roman(index + 1)}.
             </span>
-            <span className="text-small text-text-2">{project.sector[language]}</span>
-          </span>
-          <span className="hidden items-center gap-2 font-mono text-meta text-text-3 md:flex">
             {project.status === "beta" ? (
-              <span className="rounded-chip border border-line-strong px-1.5 py-px font-sans text-text-2">{t.work.beta}</span>
+              <span className="rounded-chip border border-line-strong px-1.5 text-text-2">{t.work.beta}</span>
             ) : (
-              <span aria-hidden className="size-1.5 rounded-full bg-live" />
+              <>
+                <span aria-hidden className="size-1.5 rounded-full bg-live" />
+                <span>{t.work.live}</span>
+              </>
             )}
-            {project.domain}
-          </span>
-          <span
-            aria-hidden
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-full border border-line text-text transition-[rotate,background-color,border-color] duration-[var(--dur-3)] ease-[var(--ease-out)] group-hover:border-line-strong motion-reduce:transition-none",
-              open && "rotate-45 border-accent bg-accent text-accent-ink group-hover:border-accent",
-            )}
+          </p>
+          <h3 id={headingId} className={cn(c.serif, styles.name)}>
+            {project.name}
+          </h3>
+          <p className="text-small text-text-2">{project.sector[language]}</p>
+          {project.role && <p className="text-small font-semibold text-text">{project.role[language]}</p>}
+        </header>
+
+        <div className={styles.body}>
+          <p className="text-small text-text text-pretty">{project.summary[language]}</p>
+
+          <ul className="flex flex-wrap gap-1.5" aria-label={t.work.stack}>
+            {project.stack.map((s) => (
+              <li key={s}>
+                <TechChip name={s} size="sm" />
+              </li>
+            ))}
+          </ul>
+
+          <div className={styles.links}>
+            <ExternalLink href={project.url} className="font-semibold text-text">
+              {t.work.visit} {project.domain}
+            </ExternalLink>
+            {project.links?.map((l) => (
+              <ExternalLink key={l.url} href={l.url} className="text-text-2">
+                {l.label[language]}
+              </ExternalLink>
+            ))}
+          </div>
+
+          {project.apps && (
+            <ul aria-label={t.work.apps} className="text-small">
+              {project.apps.map((app) => (
+                <li key={app.appStore} className={styles.links}>
+                  <span className="font-semibold text-text">{app.name[language]}</span>
+                  <a
+                    href={app.appStore}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${app.name[language]}, App Store`}
+                    className={styles.store}
+                  >
+                    <AppleLogo size={16} weight="fill" /> App Store
+                  </a>
+                  <a
+                    href={app.googlePlay}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${app.name[language]}, Google Play`}
+                    className={styles.store}
+                  >
+                    <GooglePlayLogo size={16} weight="fill" /> Google Play
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-describedby={headingId}
+            className={styles.toggle}
+            onClick={() => {
+              setOpen((o) => !o)
+              hover.hide()
+            }}
           >
-            <Plus size={18} weight="bold" />
-          </span>
-        </button>
-      </h3>
+            <Plus
+              size={16}
+              weight="bold"
+              aria-hidden
+              className={cn(
+                "transition-[rotate] duration-[var(--dur-3)] ease-[var(--ease-out)] motion-reduce:transition-none",
+                open && "rotate-45",
+              )}
+            />
+            {open ? t.work.close : t.work.open}
+          </button>
+        </div>
+      </article>
 
       <div id={panelId} className="expand" data-open={open} inert={!open}>
         <div>
-          <div className="expand-inner flex flex-col gap-8 pb-10 lg:flex-row lg:gap-14">
-            <div className="lg:w-[52%] lg:shrink-0">
-              <BrowserFrame project={project} />
-            </div>
-
-            <div className="flex flex-1 flex-col gap-6">
-              {project.role && <p className="text-small font-semibold text-text">{project.role[language]}</p>}
-              <p className="text-text text-pretty">{project.summary[language]}</p>
-
-              <div>
-                <p className="mb-1 text-meta text-text-3">{t.work.operated}</p>
-                <p className="text-small text-text-2 text-pretty">{project.operated[language]}</p>
-              </div>
-
-              <div>
-                <p className="mb-2 text-meta text-text-3">{t.work.stack}</p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {project.stack.map((s) => (
-                    <li key={s}>
-                      <TechChip name={s} size="sm" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {project.apps && (
-                <div>
-                  <p className="mb-2 text-meta text-text-3">{t.work.apps}</p>
-                  <ul className="space-y-2 text-small">
-                    {project.apps.map((app) => (
-                      <li key={app.appStore} className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <span className="font-semibold text-text">{app.name[language]}</span>
-                        <a
-                          href={app.appStore}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${app.name[language]}, App Store`}
-                          className="inline-flex items-center gap-1 text-text-2 transition-colors duration-[var(--dur-1)] hover:text-accent"
-                        >
-                          <AppleLogo size={16} weight="fill" /> App Store
-                        </a>
-                        <a
-                          href={app.googlePlay}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${app.name[language]}, Google Play`}
-                          className="inline-flex items-center gap-1 text-text-2 transition-colors duration-[var(--dur-1)] hover:text-accent"
-                        >
-                          <GooglePlayLogo size={16} weight="fill" /> Google Play
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
-                <ExternalLink href={project.url} className="font-semibold text-text">
-                  {t.work.visit} {project.domain}
-                </ExternalLink>
-                {project.links?.map((l) => (
-                  <ExternalLink key={l.url} href={l.url} className="text-small text-text-2">
-                    {l.label[language]}
-                  </ExternalLink>
-                ))}
-              </div>
+          <div className={cn("expand-inner", styles.panel)}>
+            <BrowserFrame project={project} />
+            <div>
+              <p className="mb-1 text-meta text-text-3">{t.work.operated}</p>
+              <p className="text-small text-text-2 text-pretty">{project.operated[language]}</p>
             </div>
           </div>
         </div>
@@ -302,7 +293,7 @@ export function Work() {
       </div>
       <ul className="border-b border-line">
         {projects.map((p, i) => (
-          <ProjectRow key={p.domain} project={p} index={i} hidden={!matches[i]} defaultOpen={i === 0} hover={hover} />
+          <ProjectRow key={p.domain} project={p} index={i} hidden={!matches[i]} hover={hover} />
         ))}
       </ul>
       {hover.preview}

@@ -15,7 +15,7 @@ export const translations = {
     },
     hero: {
       role: "Systems engineer and full stack developer",
-      lead: "I build mobile apps, websites and backends, and I keep them running: servers, deploys and databases included. Eight years shipping for clients in Colombia, Chile, Mexico and Panama.",
+      lead: "I have eight years of experience building mobile apps, websites and backend services for clients in Colombia, Chile, Mexico and Panama. I also manage servers, deployments and databases.",
       localTime: "In Cartagena it's",
       available: "Open to remote roles and freelance projects",
       ctaWork: "See the work",
@@ -23,7 +23,7 @@ export const translations = {
     },
     work: {
       title: "Projects",
-      lede: "Products and sites in production. Each one lists what it runs on and what I operate.",
+      lede: "Seven projects, from the first release to day-to-day operations.",
       live: "Live",
       beta: "Public beta",
       links: "Also",
@@ -61,7 +61,7 @@ export const translations = {
     },
     contact: {
       title: "Let's talk",
-      lede: "Tell me what you're building or what's broken.",
+      lede: "Get in touch about a role or your next project.",
       copy: "Copy email",
       copied: "Email copied",
       whatsapp: "WhatsApp",
@@ -88,7 +88,7 @@ export const translations = {
     },
     hero: {
       role: "Ingeniero de sistemas y desarrollador full stack",
-      lead: "Construyo apps móviles, sitios web y backends, y los mantengo funcionando: servidores, despliegues y bases de datos incluidos. Ocho años entregando para clientes en Colombia, Chile, México y Panamá.",
+      lead: "Tengo ocho años de experiencia desarrollando aplicaciones móviles, sitios web y servicios backend para clientes en Colombia, Chile, México y Panamá. También gestiono servidores, despliegues y bases de datos.",
       localTime: "En Cartagena son las",
       available: "Disponible para roles remotos y proyectos freelance",
       ctaWork: "Ver el trabajo",
@@ -96,7 +96,7 @@ export const translations = {
     },
     work: {
       title: "Proyectos",
-      lede: "Productos y sitios en producción. Cada uno muestra sobre qué corre y qué opero yo.",
+      lede: "Siete proyectos, desde el desarrollo hasta la operación diaria.",
       live: "En línea",
       beta: "Beta pública",
       links: "También",
@@ -134,7 +134,7 @@ export const translations = {
     },
     contact: {
       title: "Hablemos",
-      lede: "Cuéntame qué estás construyendo o qué se rompió.",
+      lede: "Escríbeme para hablar de una vacante o de tu próximo proyecto.",
       copy: "Copiar correo",
       copied: "Correo copiado",
       whatsapp: "WhatsApp",

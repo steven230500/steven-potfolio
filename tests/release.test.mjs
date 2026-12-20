@@ -19,6 +19,20 @@ for (const [route, markers] of Object.entries({
   })
 }
 
+test("Accesos profesionales y descargas de CV", () => {
+  const html = readFileSync(`${output}/index.html`, "utf8")
+  const hero = html.slice(0, html.indexOf('id="work"'))
+  for (const section of ["work", "experience", "contact"]) {
+    assert.ok(hero.includes(`href="#${section}"`), section)
+  }
+  assert.ok(hero.includes('href="/steven-patino-es.pdf"'))
+  for (const lang of ["es", "en"]) {
+    const pdf = readFileSync(`public/steven-patino-${lang}.pdf`, "latin1")
+    assert.ok(pdf.startsWith("%PDF-") && pdf.trimEnd().endsWith("%%EOF"))
+    assert.equal(pdf.match(/\/Type\s*\/Page\b/g)?.length, 2)
+  }
+})
+
 test("Filtro de proyectos disponible antes de hidratar la portada", () => {
   const html = readFileSync(`${output}/index.html`, "utf8")
   const options = html.match(/<select[^>]*>([\s\S]*?)<\/select>/)?.[1] ?? ""

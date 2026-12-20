@@ -1,5 +1,11 @@
 # La bahía de Steven · plan de rediseño
 
+## Fase 12 · Portafolio profesional
+
+La portada da acceso directo a proyectos, experiencia, contacto y descarga del CV en el idioma elegido. Cartagena queda como recorrido opcional. Las fichas muestran el trabajo y sus enlaces antes de desplegar los detalles. La vista breve sigue disponible en `/cv?modo=resumen`.
+
+Después de cambiar los datos del perfil, ejecutar `uv run scripts/generate-cv.py` con las dependencias de Node instaladas. Revisar las dos páginas de cada PDF y versionar ambos archivos de `public`. Validar con `pnpm build` y `node --test tests/release.test.mjs`.
+
 ## Objetivo y alcance
 
 Un reclutador debe identificar a Steven, su oficio y cómo contactarlo en la primera pantalla. Quien quiera explorar puede recorrer cinco capítulos en orden libre, como en un RPG táctico. Sin pantalla de carga, registro, combate, puntos inventados ni contenido bloqueado. La referencia inspira la selección por turnos, el paisaje y la jerarquía de los menús; el mundo, los motivos y los sonidos son originales.

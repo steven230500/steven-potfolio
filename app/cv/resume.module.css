@@ -12,7 +12,8 @@
 .cv a { text-decoration: underline; text-underline-offset: 4px; }
 .cv svg { flex: none; }
 .cv button { padding-inline: 12px; border-radius: 5px; background: var(--accent-soft); }
-.cv button:last-child { background: var(--accent); color: var(--accent-ink); }
+.cv .pdf { justify-content: center; background: var(--accent); color: var(--accent-ink); border-radius: 5px; padding-inline: 10px; text-decoration: none; }
+.cv .facts { color: var(--text-2); font-size: .9em; }
 .cv header { border-top: 3px double var(--gold); padding-top: clamp(24px, 5vw, 60px); margin-top: 12px; }
 .cv header div { column-gap: 20px; margin-top: 12px; }
 .cv h1, .cv h2 { font-family: var(--font-display); line-height: 1.1; }
@@ -44,7 +45,7 @@
     line-height: 1.3;
     padding: 0;
   }
-  .cv nav, .cv header a:last-child, .cv svg { display: none; }
+  .cv nav, .cv header a:last-child, .cv svg, .cv .references { display: none; }
   .cv a { min-height: 0; }
   .cv header { padding-top: 8px; margin: 0; }
   .cv h1 { font-size: 28pt; margin-block: 6px; }

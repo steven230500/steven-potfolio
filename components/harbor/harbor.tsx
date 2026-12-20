@@ -357,7 +357,7 @@ export function Harbor() {
     </header>
     {(Object.keys(pins) as Stop[]).map(stop => (
       <button type="button" key={stop} ref={element => { if (element) markers.current[stop] = element }}
-        className={styles.pin} data-objective={!finished && stop === mission ? true : undefined} data-stop={stop} data-neighbor={stop === "neighbor" || undefined} data-gate={stop === "gate" || undefined}
+        className={styles.pin} data-objective={(!finished && !guiding && stop === mission) || guiding === stop || undefined} data-stop={stop} data-neighbor={stop === "neighbor" || undefined} data-gate={stop === "gate" || undefined}
         title={labels[stop]} aria-label={labels[stop]} hidden={!ready || !(stop in districts[district].stops)}
         onClick={() => engine.current?.visit(stop)}>
         {stop === "neighbor" || stop === "talk" ? <MessageCircle size={stop === "neighbor" ? 20 : 16} aria-hidden /> :
@@ -382,7 +382,7 @@ export function Harbor() {
         onPointerCancel={event => { if (event.pointerId === stickPointer.current) releaseStick() }}
         onLostPointerCapture={event => { if (event.pointerId === stickPointer.current) releaseStick() }}><span /></div>
       <div className={styles.hud}>
-        <p className={styles.keys}><kbd>WASD</kbd> {es ? "Caminar" : "Walk"} <kbd>Shift</kbd> {es ? "Correr" : "Run"}</p>
+        <p className={styles.keys}>{!guiding && <><kbd>WASD</kbd> {es ? "Caminar" : "Walk"} <kbd>Shift</kbd> {es ? "Correr" : "Run"}</>}</p>
         {guiding ? <button type="button" className={styles.action} data-guiding={guiding} onClick={() => engine.current?.cancelRoute()}>
           <Compass aria-hidden />
           <span aria-live="polite">
@@ -398,7 +398,7 @@ export function Harbor() {
           </span>
           <ChevronRight size={18} />
         </button>}
-        <p className={styles.keys} aria-live="polite">{nearby ? <><kbd>E</kbd>{labels[nearby]}</> : (es ? "Haz clic para caminar" : "Click to walk")}</p>
+        <p className={styles.keys} aria-live="polite">{!guiding && nearby && <><kbd>E</kbd>{labels[nearby]}</>}</p>
       </div>
     </>}
 

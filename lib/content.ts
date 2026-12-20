@@ -38,8 +38,8 @@ export const projects: Project[] = [
     role: { en: "Co-founder. Side project with Innovafour", es: "Cofundador. Proyecto paralelo con Innovafour" },
     sector: { en: "Residential property management", es: "Gestión de conjuntos residenciales" },
     summary: {
-      en: "A platform for residential complexes: a React/Next.js web app, a Go and PostgreSQL backend, and Flutter apps for residents and staff. I integrated JEV into the help assistant so people can ask questions in plain language and get an answer from the help center.",
-      es: "Plataforma para conjuntos residenciales: web en React/Next.js, backend en Go y PostgreSQL, y apps en Flutter para residentes y personal. Integré JEV en el asistente de ayuda para que las personas pregunten en lenguaje natural y reciban una respuesta del centro de ayuda.",
+      en: "I build the iHabitar web platform and integrated an assistant that answers questions from residents and staff using help center content. The service also includes two mobile apps.",
+      es: "Desarrollo la plataforma web de iHabitar e integré un asistente que responde preguntas de residentes y personal con información del centro de ayuda. El servicio también cuenta con dos aplicaciones móviles.",
     },
     operated: {
       en: "Built and run by Innovafour. Images go to GHCR and deploy over Tailscale to our droplet: main to production, develop to the dev environment. Two apps on both stores.",
@@ -70,7 +70,7 @@ export const projects: Project[] = [
     sector: { en: "Island day trips, Cartagena", es: "Pasadías a las islas, Cartagena" },
     summary: {
       en: "Booking and payments for day trips to the islands of Cartagena. Agencies, promoters and operators sell through it; every booking gets its own payment link and a boarding QR.",
-      es: "Reservas y pagos de pasadías a las islas de Cartagena. Agencias, promotores y operadores venden con ella; cada reserva tiene su propio link de pago y su QR de abordaje.",
+      es: "Agencias, promotores y operadores venden pasadías a las islas de Cartagena. Cada reserva genera un enlace de pago y un código QR para el embarque.",
     },
     operated: {
       en: "Public test environment while production launches. Go API behind KrakenD, Flutter app and admin, Wompi payments, deployed to the Innovafour droplet.",

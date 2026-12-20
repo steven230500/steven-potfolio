@@ -164,6 +164,11 @@
 .entries button[aria-current=step] > svg:first-child { filter: none; opacity: 1; }
 .entries button[aria-current=step] > svg:last-child { color: var(--ink); }
 .entries small { display: block; color: #754910; margin-bottom: 3px; font-weight: 700; }
+.pin:not([data-objective]):not(:hover):not(:focus-visible) {
+  border-color: #ffe2ab80;
+  box-shadow: 0 2px 5px #06192440;
+  color: var(--paper);
+}
 .pin[data-objective], .pin[data-objective]::after {
   background: var(--gold);
   border-color: var(--ink);

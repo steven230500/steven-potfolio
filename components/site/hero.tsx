@@ -2,17 +2,14 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { BookOpen, BriefcaseBusiness, ChevronRight, Compass, FileText, Gem, Mail, Map, MapPin, Music, Music2, UserRound, Volume2, VolumeX } from "lucide-react"
+import { ArrowDown, ArrowUpRight, Compass, Download, Menu, Music, Volume2, X } from "lucide-react"
 import { restore } from "@/lib/harbor/progress"
 import { useCampaignAudio } from "@/hooks/use-campaign-audio"
 import { useLanguage } from "@/lib/language-context"
 import { ThemeToggle } from "./theme-toggle"
 import { LocalTime } from "./local-time"
-import { CHAPTERS } from "./section"
+import { CHAPTERS, Crest } from "./section"
 import styles from "./campaign.module.css"
-
-const icons = { work: BriefcaseBusiness, experience: BookOpen, stack: Gem, about: UserRound, contact: Mail }
-const walkMissions = 7
 
 function restoreWalk() {
   const saved = restore()
@@ -21,12 +18,12 @@ function restoreWalk() {
 
 export function Hero() {
   const { language, toggleLanguage, t } = useLanguage()
-  const spanish = language === "es"
-  const [selected, setSelected] = useState(0)
-  const [reading, setReading] = useState(false)
+  const es = language === "es"
   const [walk, setWalk] = useState<number | null>(null)
-  const { enabled, toggle, play, musicEnabled, toggleMusic } = useCampaignAudio(selected, walk === walkMissions)
-  const menu = useRef<HTMLElement>(null)
+  const [selected, setSelected] = useState(0)
+  const { enabled, toggle, play, musicEnabled, toggleMusic } = useCampaignAudio(selected, walk === 7)
+  const cover = useRef<HTMLElement>(null)
+  const options = useRef<HTMLDetailsElement>(null)
 
   useEffect(() => {
     const sync = () => setWalk(restoreWalk())
@@ -36,152 +33,116 @@ export function Hero() {
   }, [])
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setReading(entry.intersectionRatio < .08), { threshold: .08 })
-    const cover = document.getElementById("top")
-    if (cover) observer.observe(cover)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
+    const details = options.current
+    const hero = cover.current
+    if (!details || !hero) return
+    function dismiss(event: Event) {
+      if (details?.open && !details.contains(event.target as Node)) details.open = false
+    }
     function handleKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.isComposing) return
+      if (!hero || !details || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.isComposing) return
       const target = event.target
       if (!(target instanceof HTMLElement) || target.isContentEditable || target.closest("input,textarea,select,dialog,[role=dialog]")) return
-      const links = menu.current?.querySelectorAll("a")
-      if (!links?.length) return
+      if (details.open) {
+        if (event.key === "Escape") {
+          details.open = false
+          details.querySelector("summary")?.focus()
+        }
+        return
+      }
+      const links = CHAPTERS.map(id => hero.querySelector<HTMLAnchorElement>(`a[href="#${id}"]`))
+        .filter((link): link is HTMLAnchorElement => !!link?.offsetWidth)
+      if (!links.length) return
       if (event.key === "Escape" && window.scrollY > 0) {
         window.location.hash = "top"
-        links[selected].focus({ preventScroll: true })
+        links[0].focus({ preventScroll: true })
         play("back")
         return
       }
-      const atStart = (target === document.body || target.id === "top") && window.scrollY === 0
-      if (!atStart && !menu.current?.contains(target)) return
-      if (event.key === "Enter" && atStart) {
+      const start = (target === document.body || target === hero) && window.scrollY === 0
+      if (start && event.key === "Enter") {
         event.preventDefault()
-        links[selected].click()
+        links[0].click()
       }
+      const index = links.findIndex(link => link === target)
+      if (!start && index < 0) return
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
       event.preventDefault()
       const step = event.key === "ArrowDown" ? 1 : -1
-      links[(selected + step + links.length) % links.length].focus()
+      links[(Math.max(index, 0) + step + links.length) % links.length].focus()
+      play("select")
     }
-
-    function followLink(event: MouseEvent) {
-      if (!(event.target instanceof Element) || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      const anchor = event.target.closest<HTMLAnchorElement>('a[href^="#"]')
-      if (!anchor) return
-      const index = CHAPTERS.findIndex(id => anchor.hash === `#${id}`)
-      if (index >= 0) {
-        setSelected(index)
-        play("confirm")
-      } else if (anchor.hash === "#top") play("back")
-    }
-
+    document.addEventListener("pointerdown", dismiss)
+    document.addEventListener("focusin", dismiss)
     document.addEventListener("keydown", handleKey)
-    document.addEventListener("click", followLink)
     return () => {
+      document.removeEventListener("pointerdown", dismiss)
+      document.removeEventListener("focusin", dismiss)
       document.removeEventListener("keydown", handleKey)
-      document.removeEventListener("click", followLink)
     }
-  }, [selected, play])
-
-  function select(index: number) {
-    if (index !== selected) play("select")
-    setSelected(index)
-  }
-
-  const music = (
-    <button type="button" onClick={toggleMusic} aria-pressed={musicEnabled} aria-label={spanish ? "Música" : "Music"}
-      title={spanish ? "Música ambiental" : "Ambient music"}>
-      {musicEnabled ? <Music size={19} /> : <Music2 size={19} />}
-    </button>
-  )
+  }, [play])
 
   return (
-    <section id="top" tabIndex={-1} className={styles.scene} aria-labelledby="hero-title">
+    <section ref={cover} id="top" tabIndex={-1} className={styles.scene} aria-labelledby="hero-title"
+      onClick={event => {
+        const anchor = (event.target as Element).closest("a")
+        if (!anchor) return
+        if (options.current) options.current.open = false
+        const index = CHAPTERS.findIndex(id => anchor.hash === "#" + id)
+        if (index >= 0) setSelected(index)
+        play("confirm")
+      }}>
       <a className={styles.skip} href="#work">{t.skip}</a>
       <header className={styles.bar}>
-        <div className={styles.brand}>
-          <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" fill="none" stroke="currentColor">
-            <circle cx="24" cy="24" r="16" />
-            <path d="M10 10 24 18 38 10 30 24 38 38 24 30 10 38 18 24Z" />
-            <path fill="currentColor" fillRule="evenodd" stroke="none" d="M24 0 29 19 48 24 29 29 24 48 19 29 0 24 19 19ZM24 15 20 24 24 33 28 24Z" />
-          </svg>
-          {spanish ? "Portafolio" : "Portfolio"}
+        <div className={styles.location}>
+          <Crest /> Cartagena<span>, Colombia</span>
+          <div><LocalTime /></div>
         </div>
-        <div className={styles.cvLinks}>
-          <Link href="/cv" className={styles.explore} prefetch={false}>
-            <FileText size={18} aria-hidden /><span><span className={styles.longLabel}>{spanish ? "Ver " : "View "}</span>CV</span>
-          </Link>
-          <Link href="/cv?modo=resumen" className={styles.explore} prefetch={false}>
-            <span className={styles.longLabel}>{spanish ? "Para reclutadores" : "For recruiters"}</span>
-            <span className={styles.shortLabel}>{spanish ? "Resumen" : "Summary"}</span>
-          </Link>
-        </div>
-        <div className={styles.tools}>
-          {music}
-          <button type="button" onClick={toggle} aria-pressed={enabled} aria-label={spanish ? "Sonido" : "Sound"}>
-            {enabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
-          </button>
-          <ThemeToggle />
-          <button type="button" aria-label={t.nav.language} onClick={toggleLanguage}>{spanish ? "EN" : "ES"}</button>
-        </div>
+        <nav aria-label={es ? "Portafolio" : "Portfolio"}>
+          <a href="#experience">{t.nav.experience}</a>
+          <a href="#stack">{t.nav.stack}</a>
+          <a href="#about">{t.nav.about}</a>
+          <Link href="/cv?modo=resumen" prefetch={false}>{es ? "Para reclutadores" : "For recruiters"}</Link>
+        </nav>
+        <button type="button" className={styles.language} aria-label={t.nav.language} onClick={toggleLanguage}>{es ? "EN" : "ES"}</button>
+        <details ref={options} className={styles.options}>
+          <summary aria-label={t.nav.menu}><Menu aria-hidden size={21} /><X aria-hidden size={21} /></summary>
+          <div className={styles.sheet}>
+            <div className={styles.compact}>
+              <a href="#stack">{t.nav.stack}</a>
+              <a href="#about">{t.nav.about}</a>
+              <Link href="/cv?modo=resumen" prefetch={false}>{es ? "Para reclutadores" : "For recruiters"}</Link>
+            </div>
+            <Link href="/cv" prefetch={false}>{es ? "Ver CV en línea" : "View résumé online"}</Link>
+            <Link href="/puerto?mapa=1" prefetch={false}>{es ? "Mapa de Cartagena" : "Cartagena map"}</Link>
+            <div className={styles.tools}>
+              <ThemeToggle />
+              <button type="button" onClick={toggle} aria-pressed={enabled} aria-label={es ? "Sonido" : "Sound"}><Volume2 size={18} /></button>
+              <button type="button" onClick={toggleMusic} aria-pressed={musicEnabled} aria-label={es ? "Música" : "Music"}><Music size={18} /></button>
+            </div>
+          </div>
+        </details>
       </header>
       <div className={styles.intro}>
+        <p className={styles.available}>{es ? "Disponible para trabajo remoto y freelance" : "Open to remote roles and freelance work"}</p>
         <h1 id="hero-title">Steven Patiño</h1>
-        <p>{spanish ? "Ingeniero de sistemas" : "Systems engineer"} <span>✦</span> Full Stack Developer</p>
-        <Link href="/puerto" prefetch={false} className={styles.quest} data-progress={walk !== null}>
-          <span className={styles.questSigil} aria-hidden="true"><Compass size={26} strokeWidth={1.5} /></span>
-          <span className={styles.questText}>
-            <small>{walk !== null ? (spanish ? "Partida guardada" : "Saved journey") : (spanish ? "Nueva aventura" : "New adventure")}</small>
-            <strong>{walk !== null ? (spanish ? "Continuar en Cartagena" : "Continue in Cartagena") : (spanish ? "Explorar Cartagena" : "Explore Cartagena")}</strong>
-            <span className={styles.questMeta}>
-              <span className={styles.questPips} aria-hidden="true">
-                {Array.from({ length: walkMissions }, (_, index) => <i key={index} data-done={walk !== null && index < walk} />)}
-              </span>
-              {walk !== null
-                ? `${walk}/${walkMissions} ${spanish ? "misiones" : "missions"}`
-                : `${walkMissions} ${spanish ? "misiones" : "missions"}`}
-            </span>
-          </span>
-          <ChevronRight className={styles.questGo} size={24} aria-hidden="true" />
-        </Link>
-        <nav ref={menu} className={styles.menu} aria-label={spanish ? "Capítulos" : "Chapters"}>
-          {CHAPTERS.map((id, index) => {
-            const Icon = icons[id]
-            return (
-              <a key={id} href={`#${id}`} data-selected={selected === index} onFocus={() => select(index)}
-                onPointerMove={event => {
-                  if (event.pointerType !== "mouse" || index === selected) return
-                  if (menu.current?.contains(document.activeElement)) event.currentTarget.focus({ preventScroll: true })
-                  else select(index)
-                }}>
-                <Icon size={21} strokeWidth={1.6} aria-hidden="true" />{t.nav[id]}
-                <ChevronRight size={18} aria-hidden="true" />
-              </a>
-            )
-          })}
-        </nav>
-        <Link href="/puerto?mapa=1" className={styles.atlasLink} prefetch={false}>
-          <Map size={18} aria-hidden /> {spanish ? "Mapa de Cartagena y capítulos" : "Cartagena map and chapters"}
-        </Link>
+        <p className={styles.role}>Full Stack Developer</p>
+        <p className={styles.lead}>{es
+          ? "Soy ingeniero de sistemas con 8 años de experiencia. Desarrollo aplicaciones móviles y web, y gestiono la infraestructura que las mantiene en línea."
+          : "I’m a systems engineer with 8 years of experience. I build mobile and web apps and manage the infrastructure that keeps them running."}</p>
+        <div className={styles.actions}>
+          <a href="#work">{es ? "Ver proyectos" : "View projects"}<ArrowDown size={17} aria-hidden /></a>
+          <a href={`/steven-patino-${language}.pdf`} download><Download size={17} aria-hidden />{es ? "Descargar CV" : "Download CV"}</a>
+          <a href="#contact">{es ? "Contactarme" : "Contact me"}<ArrowUpRight size={17} aria-hidden /></a>
+        </div>
       </div>
-      <footer className={styles.foot}>
-        <div className={styles.help}>
-          <kbd>↑</kbd><kbd>↓</kbd>{spanish ? "Elegir" : "Select"}
-          <kbd>Enter</kbd>{spanish ? "Abrir" : "Open"}
-          <kbd>Esc</kbd>{spanish ? "Volver" : "Back"}
-        </div>
-        <div className={styles.location}><MapPin size={16} aria-hidden="true" /> Cartagena, CO <span>✦</span> <LocalTime /></div>
-      </footer>
-      {reading && (
-        <div className={`${styles.tools} ${styles.dock}`}>
-          {music}
-          <Link href="/puerto?mapa=1" prefetch={false}
-            aria-label={spanish ? "Mapa de Cartagena" : "Map of Cartagena"}><Map size={22} /></Link>
-        </div>
-      )}
+      <Link href="/puerto" prefetch={false} className={styles.quest}>
+        <Compass aria-hidden size={25} strokeWidth={1.6} />
+        <span>{walk === null ? (es ? "Explorar Cartagena" : "Explore Cartagena") : (es ? "Continuar en Cartagena" : "Continue in Cartagena")}
+          <small>{es ? "Juego interactivo" : "Interactive game"}{walk !== null && ` · ${walk}/7`}</small>
+        </span>
+        <ArrowUpRight size={16} aria-hidden />
+      </Link>
     </section>
   )
 }

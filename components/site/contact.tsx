@@ -10,9 +10,10 @@ import { ChapterHeader, Divider, useChapterLabels } from "./section"
 import c from "./chapters.module.css"
 
 export function Contact() {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const L = useChapterLabels()
   const [copied, setCopied] = useState(false)
+  const [manual, setManual] = useState(false)
   const timer = useRef<number>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -20,16 +21,17 @@ export function Contact() {
   async function copyEmail() {
     try {
       await navigator.clipboard.writeText(contact.email)
+      setManual(false)
       setCopied(true)
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(() => setCopied(false), 2200)
     } catch {
-      window.location.href = `mailto:${contact.email}`
+      setManual(true)
     }
   }
 
   const channels = [
-    { href: "/cv", label: "CV", Icon: FileText },
+    { href: "/cv", label: language === "es" ? "CV en línea" : "Online résumé", Icon: FileText },
     { href: contact.whatsapp, label: t.contact.whatsapp, Icon: WhatsappLogo, external: true },
     { href: contact.phoneHref, label: `${t.contact.call} ${contact.phoneDisplay}`, Icon: Phone },
     { href: contact.github, label: "GitHub", Icon: GithubLogo, external: true },
@@ -41,7 +43,7 @@ export function Contact() {
       id="contact"
       tabIndex={-1}
       aria-labelledby="contact-title"
-      className={cn(c.chapter, "bg-surface px-[var(--gutter)] pb-24 pt-24 sm:pt-32")}
+      className={cn(c.chapter, "bg-surface px-[var(--gutter)] pb-16 pt-12 sm:pt-20")}
     >
       <div className="mx-auto max-w-[var(--page)]">
         <ChapterHeader id="contact" title={t.contact.title} lede={t.contact.lede} />
@@ -50,7 +52,7 @@ export function Contact() {
         <div className={cn(c.seal, "flex flex-col items-start gap-4 lg:flex-row lg:items-center lg:gap-6")}>
           <a
             href={`mailto:${contact.email}`}
-            className="break-all font-[family-name:var(--font-display,Georgia)] text-[clamp(1.25rem,0.7rem+2.2vw,2.5rem)] font-normal leading-tight text-accent underline decoration-transparent decoration-[0.06em] underline-offset-[0.18em] transition-[text-decoration-color] duration-[var(--dur-2)] hover:decoration-accent"
+            className="inline-flex max-w-full min-h-11 items-center break-all font-[family-name:var(--font-display,Georgia)] text-[clamp(1rem,5.2vw,2.5rem)] font-normal leading-tight text-accent underline decoration-transparent decoration-[0.06em] underline-offset-[0.18em] transition-[text-decoration-color] duration-[var(--dur-2)] hover:decoration-accent"
           >
             {contact.email}
           </a>
@@ -82,8 +84,16 @@ export function Contact() {
             <span aria-live="polite">{copied ? t.contact.copied : t.contact.copy}</span>
           </button>
         </div>
+        {manual && <p role="status" className="mt-3 text-small">
+          {language === "es" ? "Selecciona el correo para copiarlo manualmente." : "Select the email address to copy it manually."}
+        </p>}
 
         <ul className="mt-10 flex flex-wrap gap-2">
+          <li>
+            <a href={`/steven-patino-${language}.pdf`} download className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-4 text-small text-accent-ink">
+              <FileText size={18} aria-hidden />{language === "es" ? "Descargar CV" : "Download CV"} (PDF)
+            </a>
+          </li>
           {channels.map(({ href, label, Icon, external }) => (
             <li key={href}>
               <a
@@ -92,7 +102,7 @@ export function Contact() {
                 rel={external ? "noopener noreferrer" : undefined}
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-small text-text transition-colors duration-[var(--dur-1)] hover:bg-accent-soft hover:text-accent"
               >
-                <Icon size={18} />
+                <Icon size={18} aria-hidden />
                 {label}
               </a>
             </li>
