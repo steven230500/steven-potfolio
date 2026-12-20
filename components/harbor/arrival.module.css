@@ -1,0 +1,63 @@
+.arrival {
+  overflow: hidden;
+  border: 2px solid #ffda90;
+  border-radius: 10px;
+  background: #0b2231;
+  color: #fff4dc;
+  box-shadow: 0 0 0 4px #0b2231, 0 18px 40px #00131b80;
+  margin: 4px;
+}
+.scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  /* Leaves room for the dialog header and the footer on short screens. */
+  max-height: max(110px, calc(100dvh - 240px));
+  background: #233a5e;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border-top: 2px solid #ffda90;
+}
+.footer p { flex: 1 1 12rem; margin: 0; }
+.footer strong { display: block; font: 400 clamp(18px, 3vw, 22px)/1.2 var(--font-display); color: #ffda90; }
+.footer span { font-size: 13px; opacity: .85; }
+.footer button {
+  flex: 1 0 auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffda90;
+  color: #0b2231;
+  font-weight: 750;
+  cursor: pointer;
+}
+.footer button:hover { background: #fff4dc; }
+.footer button:focus-visible { outline: 3px solid #99dfcf; outline-offset: 2px; }
+@media (min-width: 480px) {
+  .footer button { flex-grow: 0; }
+}
+.progress { display: none; height: 4px; background: #203642; }
+.progress span { display: block; height: 100%; background: #99dfcf; transform-origin: left; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .boat { animation: sail 4.4s steps(44) both; }
+  .bob { animation: bob 1.2s steps(2) infinite alternate; }
+  .waves { animation: drift 2.4s steps(20) infinite; }
+  .clouds { animation: cloud 5s steps(10) both; }
+  .progress { display: block; }
+  .progress span { animation: fill linear both; }
+}
+@keyframes sail { from { transform: translateX(-190px); } }
+@keyframes bob { to { transform: translateY(2px); } }
+@keyframes drift { to { transform: translateX(40px); } }
+@keyframes cloud { to { transform: translateX(10px); } }
+@keyframes fill { from { transform: scaleX(0); } }

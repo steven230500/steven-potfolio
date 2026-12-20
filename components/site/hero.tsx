@@ -110,9 +110,15 @@ export function Hero() {
           </svg>
           {spanish ? "Portafolio" : "Portfolio"}
         </div>
-        <Link href="/cv" className={styles.explore} prefetch={false}>
-          <FileText size={18} aria-hidden /><span>{spanish ? "Ver CV" : "View CV"}</span>
-        </Link>
+        <div className={styles.cvLinks}>
+          <Link href="/cv" className={styles.explore} prefetch={false}>
+            <FileText size={18} aria-hidden /><span><span className={styles.longLabel}>{spanish ? "Ver " : "View "}</span>CV</span>
+          </Link>
+          <Link href="/cv?modo=resumen" className={styles.explore} prefetch={false}>
+            <span className={styles.longLabel}>{spanish ? "Para reclutadores" : "For recruiters"}</span>
+            <span className={styles.shortLabel}>{spanish ? "Resumen" : "Summary"}</span>
+          </Link>
+        </div>
         <div className={styles.tools}>
           {music}
           <button type="button" onClick={toggle} aria-pressed={enabled} aria-label={spanish ? "Sonido" : "Sound"}>

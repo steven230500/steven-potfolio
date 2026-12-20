@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ChevronRight } from "lucide-react"
 import { useLanguage } from "@/lib/language-context"
+import type { WeatherMode } from "@/lib/harbor/progress"
 import styles from "./neighbor.module.css"
 
 const projects = { agency: "Reserday", projection: "Introduce", residence: "iHabitar" }
@@ -8,12 +9,21 @@ const projects = { agency: "Reserday", projection: "Introduce", residence: "iHab
 type NeighborProps = {
   district: "pegasos" | "getsemani"
   night: boolean
+  weather: WeatherMode
   onAnswer: () => void
   onTravel: (stop: keyof typeof projects) => void
 }
 
 const conversations = {
   pegasos: {
+    rain: {
+      es: "¡Arrímate, que está cayendo un aguacero! Mientras escampa te pico un mango con limón.",
+      en: "Come in out of the rain! I’ll slice you a mango with lime while we wait it out.",
+    },
+    sunset: {
+      es: "Mira ese cielo, del mismo color que el mango maduro. ¿Te pico uno para ver caer el sol?",
+      en: "Look at that sky, the color of a ripe mango. Want me to slice one for the sunset?",
+    },
     day: {
       es: "¡Mango biche con sal y limón! Ven, que aquí bajo la sombrilla sí corre brisa.",
       en: "Green mango with lime and salt! Come catch the breeze under my umbrella.",
@@ -42,6 +52,14 @@ const conversations = {
     ],
   },
   getsemani: {
+    rain: {
+      es: "Guardé la guitarra bajo el alero. Escucha cómo repica la lluvia en las tejas de La Trinidad.",
+      en: "I’ve tucked my guitar under the eaves. Listen to the rain drumming on the roof tiles in La Trinidad.",
+    },
+    sunset: {
+      es: "Cuando el sol pinta de naranja la plaza, toco un bolero. ¿Te sabes el coro?",
+      en: "When the sun turns the plaza orange, I play a bolero. Do you know the chorus?",
+    },
     day: {
       es: "Estoy afinando aquí a la sombra, en La Trinidad. ¿Oyes ese repique entre acorde y acorde?",
       en: "I’m tuning up in the shade here in La Trinidad. Hear that tapping between chords?",
@@ -92,12 +110,14 @@ function PixelArt({ mango }: { mango: boolean }) {
   )
 }
 
-export function Neighbor({ district, night, onTravel, onAnswer }: NeighborProps) {
+export function Neighbor({ district, night, weather, onTravel, onAnswer }: NeighborProps) {
   const { language } = useLanguage()
   const [selected, setSelected] = useState<number | null>(null)
   const conversation = conversations[district]
   const choice = selected === null ? undefined : conversation.choices[selected]
-  const greeting = night ? conversation.night : conversation.day
+  const greeting = weather === "rain" ? conversation.rain
+    : night ? conversation.night
+    : weather === "sunset" ? conversation.sunset : conversation.day
 
   return (
     <div className={styles.conversation} lang={language}>

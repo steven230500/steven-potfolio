@@ -9,7 +9,9 @@ import { useHarborAudio } from "@/hooks/use-harbor-audio"
 import { useLanguage } from "@/lib/language-context"
 import type { mountHarbor } from "@/lib/harbor/game"
 import { districts, exits, type District, type Stop } from "@/lib/harbor/plaza"
-import { restore, saveKey, type WeatherMode, type FortMission } from "@/lib/harbor/progress"
+import { buildings, type Building, restore, saveKey, type WeatherMode, type FortMission } from "@/lib/harbor/progress"
+import { Arrival } from "./arrival"
+import { Honors, Room } from "./exploration"
 import { Weather } from "./weather"
 import { Finale } from "./finale"
 import { Legends } from "./legends"
@@ -29,7 +31,7 @@ const ChapterGuide = dynamic(() => import("@/components/site/chapter-guide").the
   loading: () => <progress aria-label="Capítulos / Chapters" />,
 })
 
-type Panel = Exclude<Stop, "gate" | "archive"> | "help" | "journal" | "atlas" | "chapters" | "finale"
+type Panel = Exclude<Stop, "gate" | "archive"> | "help" | "journal" | "atlas" | "chapters" | "finale" | "arrival"
 type Engine = ReturnType<typeof mountHarbor>
 const destinations = {
   agency: "reserday", residence: "ihabitar", projection: "introduce",
@@ -85,6 +87,7 @@ export function Harbor() {
   const [still, setStill] = useState(false)
   const [weather, setWeather] = useState<WeatherMode>("clear")
   const [legends, setLegends] = useState<District[]>([])
+  const [discoveries, setDiscoveries] = useState<Building[]>([])
   const [beacon, setBeacon] = useState(false)
   const [night, setNight] = useState(false)
   const [district, setDistrict] = useState<District>("pegasos")
@@ -124,6 +127,7 @@ export function Harbor() {
   const neighborName = port ? "Rosa" : "Nico"
   const nightLabel = es ? "Modo nocturno" : "Night mode"
   const headings: Record<Panel, [string, string]> = {
+    arrival: [es ? "Mar Caribe" : "Caribbean Sea", "Cartagena de Indias"],
     finale: [es ? "Misión final" : "Final mission", es ? "El faro de la bahía" : "The bay lighthouse"],
     chapters: [atlas, es ? "Capítulos" : "Chapters"],
     atlas: [es ? "Viaje rápido" : "Fast travel", atlas],
@@ -185,7 +189,7 @@ export function Harbor() {
   const open = useCallback((next: Panel) => {
     releaseStick()
     engine.current?.pause(true)
-    if (next !== "help" && next !== "journal" && next !== "atlas" && next !== "chapters") play(next === "talk" || next === "neighbor" ? "talk" : "door")
+    if (next !== "arrival" && next !== "help" && next !== "journal" && next !== "atlas" && next !== "chapters") play(next === "talk" || next === "neighbor" ? "talk" : "door")
     setPanel(next)
   }, [play, releaseStick])
 
@@ -202,6 +206,7 @@ export function Harbor() {
         : saved?.district
       setDistrict(initial ?? "pegasos")
       if (saved) {
+        setDiscoveries(saved.discoveries)
         setChapters(saved.chapters)
         setTactics(saved.tactics)
         setWeather(saved.weather)
@@ -229,6 +234,7 @@ export function Harbor() {
           setStatus("ready")
           if (mission) engine.current?.visit(mission)
           else if (params.get("mapa") === "1") open("atlas")
+          else if (!saved?.hasGame && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) open("arrival")
         },
         failed: () => setStatus("failed"),
         nearby: setNearby,
@@ -245,9 +251,13 @@ export function Harbor() {
   }, [play, open, releaseStick])
 
   useEffect(() => {
+    if (ready) engine.current?.setWeather(weather)
+  }, [ready, weather])
+
+  useEffect(() => {
     if (!ready) return
-    try { localStorage.setItem(saveKey, JSON.stringify({ district, seals, met, boarded, repaired, projected, night, still, weather, legends, beacon, chapters, tactics })) } catch {}
-  }, [ready, district, seals, met, boarded, repaired, projected, night, still, weather, legends, beacon, chapters, tactics])
+    try { localStorage.setItem(saveKey, JSON.stringify({ district, seals, met, boarded, repaired, projected, night, still, weather, legends, beacon, chapters, tactics, discoveries })) } catch {}
+  }, [ready, district, seals, met, boarded, repaired, projected, night, still, weather, legends, beacon, chapters, tactics, discoveries])
 
   useEffect(() => {
     const modal = dialog.current
@@ -299,7 +309,7 @@ export function Harbor() {
     engine.current?.steer(vector)
   }
 
-  return <main className={styles.world} data-district={district} data-still={still} aria-label={es ? "Puerto interactivo" : "Interactive harbor"}>
+  return <main className={styles.world} data-district={district} data-compass={discoveries.length === buildings.length} data-still={still} aria-label={es ? "Puerto interactivo" : "Interactive harbor"}>
     <div ref={surface} className={styles.surface} aria-hidden="true" />
     {district !== "vault" && <Weather mode={weather} still={still} />}
     <header className={styles.header}>
@@ -314,7 +324,7 @@ export function Harbor() {
       </div>
       <div className={styles.tools}>
         <button type="button" ref={mapButton} aria-label={atlas} title={atlas + " (M)"} aria-keyshortcuts="M"
-          disabled={!ready} onClick={() => open("atlas")}><Map /><span>{es ? "Mapa" : "Map"}</span></button>
+          disabled={!ready} onClick={() => open("atlas")}>{discoveries.length === buildings.length ? <Compass aria-hidden /> : <Map aria-hidden />}<span>{es ? "Mapa" : "Map"}</span></button>
         <button type="button" ref={journalButton} aria-label={journal} title={journal + " (J)"} aria-keyshortcuts="J"
           disabled={!ready} onClick={() => open("journal")}><BookOpen /><span>{es ? "Diario" : "Journal"}</span></button>
         <button type="button" aria-label={help} title={help} disabled={!ready} onClick={() => open("help")}><Settings2 /></button>
@@ -370,6 +380,13 @@ export function Harbor() {
           </div>
           <button type="button" aria-label={back} title={back} onClick={() => close()}><X size={20} /></button>
         </header>
+        {panel === "arrival" && <Arrival onFinish={() => close()} />}
+        {(panel === "agency" || panel === "residence" || panel === "projection") &&
+          <Room key={panel} place={panel} found={discoveries.includes(panel)} onFind={() => {
+            if (discoveries.includes(panel)) return
+            setDiscoveries(previous => previous.includes(panel) ? previous : [...previous, panel])
+            play("success")
+          }} />}
         {panel === "atlas" && <>
           <Atlas district={district} night={night} onVisit={next => {
             close()
@@ -413,7 +430,7 @@ export function Harbor() {
           setBeacon(true)
           play("success")
         }} />}
-        {panel === "neighbor" && hasNeighbor && <Neighbor district={district} night={night} onTravel={close} onAnswer={() => play(port ? "talk" : "guitar")} />}
+        {panel === "neighbor" && hasNeighbor && <Neighbor weather={weather} district={district} night={night} onTravel={close} onAnswer={() => play(port ? "talk" : "guitar")} />}
         {panel === "talk" && <>
           <p>{boarded ? (es ? "¡Todo listo, viajero! Desde La Bodeguita dejamos atrás las murallas y ponemos rumbo a las Islas del Rosario." : "All aboard! From La Bodeguita we’ll leave the city walls behind and head for the Rosario Islands.") :
             (es ? "¡Ajá, viajero! ¿Pa’ Isla Grande? La lancha sale de La Bodeguita a las ocho. Pásate por la agencia del toldo turquesa y prueba cómo reservar con Reserday." : "Heading to Isla Grande? The boat leaves La Bodeguita at eight. Stop by the agency under the turquoise awning to try booking with Reserday.")}</p>
@@ -427,6 +444,7 @@ export function Harbor() {
           {finished && <button type="button" className={styles.primary} data-finale onClick={() => open("finale")}>
             {beacon ? (es ? "Faro encendido · Conocer a Steven" : "Beacon lit · Meet Steven") : (es ? "Misión final · Encender el faro" : "Final mission · Light the beacon")}
           </button>}
+          <Honors discoveries={discoveries} completed={completed} legends={legends.length} beacon={beacon} visit={close} />
           {!finished && <p className={styles.guide}>{es ? "Elige una misión para caminar hasta ella." : "Choose a mission to walk there."}</p>}
           <div className={styles.entries}>
             {entries.map(entry => <button key={entry.stop} data-mission={entry.stop} aria-current={entry === nextMission ? "step" : undefined} type="button" data-earned={entry.done} onClick={() => close(entry.stop)}>
@@ -464,6 +482,9 @@ export function Harbor() {
             ? (es ? "Reúne los siete sellos para descubrir el faro y la postal del castillo." : "Earn all seven stamps to unlock the lighthouse and castle postcard.")
             : (es ? "Completa Los Pegasos y Getsemaní para conseguir la postal de la bahía." : "Complete Los Pegasos and Getsemaní to earn the bay postcard.")}</p>}
           <footer className={styles.journalLinks}>
+            <Link className={styles.local} href="/cv?modo=resumen" prefetch={false}>
+              {es ? "Para reclutadores" : "For recruiters"} <ChevronRight size={16} aria-hidden />
+            </Link>
             <Link className={styles.local} href="/cv" prefetch={false}>
               {es ? "Proyectos y CV" : "Projects and résumé"} <ChevronRight size={16} aria-hidden />
             </Link>
@@ -489,6 +510,9 @@ export function Harbor() {
               <Pause />{es ? "Pausar animaciones ambientales" : "Pause ambient animations"}<span />
             </button>
           </div>
+          <button type="button" className={styles.local} onClick={() => open("arrival")}>
+            {es ? "Ver la llegada en barco" : "Watch the arrival by boat"}
+          </button>
           <h3 className={styles.collection}>{es ? "Cómo explorar" : "How to explore"}</h3>
           <p className={styles.guide}>{es ? "Toca un destino o arrastra el control para caminar. El mapa permite viajar, cambiar el clima y descubrir leyendas." : "Tap a destination or drag the joystick to walk. Use the map to travel, change the weather and discover legends."}</p>
           <p className={styles.guide}>{es ? "Flechas o WASD para caminar, Shift para correr y E para interactuar. M abre el mapa, J el diario y Esc cancela el recorrido." : "Use arrows or WASD to walk, Shift to run and E to interact. M opens the map, J the journal and Esc cancels a route."}</p>

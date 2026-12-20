@@ -1,0 +1,40 @@
+.fold {
+  margin-block: 12px;
+  border: 1px solid #557785;
+  border-radius: 6px;
+  background: #0f3041;
+  color: var(--paper);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.fold summary, .medals li, .destinations button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 12px;
+}
+.fold summary { cursor: pointer; list-style: none; color: var(--gold); font-weight: 650; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary span, .medals span { flex: 1; }
+.fold summary svg, .medals svg { flex: none; }
+.fold[open] > summary svg:last-child { transform: rotate(180deg); }
+.fold[open] > summary { border-bottom: 1px solid #557785; margin-bottom: 10px; }
+.fold[data-room][open] { padding: 0 8px 8px; }
+.fold[data-room][open] > summary { margin-inline: -8px; }
+.fold > p:not(:empty) { margin: 10px 12px; line-height: 1.5; }
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 6px;
+  padding: 0 10px;
+}
+.medals li { font-size: 13px; color: #cedeeb; border-radius: 4px; background: #092431; }
+.medals li[data-earned=true] {
+  color: #ffe0a1;
+  background: linear-gradient(110deg, #594121, #302b28);
+  box-shadow: inset 0 0 0 1px #b68a50;
+}
+.destinations { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px; }
+.destinations button { justify-content: center; flex: auto; border: 1px solid #77abac; border-radius: 4px; }
+.destinations button:hover, .fold summary:hover { background: #1c4758; }

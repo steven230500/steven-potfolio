@@ -1,5 +1,6 @@
 import { CANVAS, Game, Scale, Scene } from "phaser"
 import { createNavigation, type Point } from "./navigation"
+import type { WeatherMode } from "./progress"
 import { spriteSheet } from "./sprites"
 import { nightTexture } from "./lighting"
 import { localSheet } from "./locals"
@@ -19,6 +20,15 @@ type Events = {
   step: () => void
   markers: Record<Stop, HTMLElement>
 }
+
+// Each pose uses the resting frame of a direction in the existing sprite sheet.
+const routines = {
+  clear:  { speed: .066, vendor: [0, 6, 0, 0], musician: [0, 0, 3, 0], captain: [3, 0, 6, 0] },
+  sunset: { speed: .044, vendor: [0, 0, 3, 0], musician: [6, 0, 0, 6], captain: [0, 0, 3, 3] },
+  night:  { speed: .052, vendor: [6, 6, 0, 0], musician: [3, 0, 6, 0], captain: [6, 9, 9, 6] },
+  rain:   { speed: .098, vendor: [6, 0, 6, 6], musician: [3, 3, 0, 3], captain: [9, 9, 3, 9] },
+} as const
+const steps = [0, 1, 0, 2]
 
 const width = 1800
 const height = 1200
@@ -48,6 +58,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
   let stick = { x: 0, y: 0 }
   let district = events.initial
   let night = events.night
+  let weather: WeatherMode = "clear"
   let still = events.still
   let position = districts[district].start
   let stops: Partial<Record<Stop, Point>> = districts[district].stops
@@ -120,6 +131,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
     private walker!: Phaser.GameObjects.Image
     private walkerShadow!: Phaser.GameObjects.Ellipse
     private traveled = 0
+    private routineTime = 0
     private captainShadow!: Phaser.GameObjects.Ellipse
     private tomas!: Phaser.GameObjects.Image
     private glints!: Phaser.GameObjects.Graphics
@@ -191,15 +203,35 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       else this.light.setAlpha(alpha)
     }
 
-    private promenade(delta: number) {
-      if (district === "vault" || district === "sanfelipe") return
+    private updateLocals(delta: number, local: Point) {
+      if (district !== "pegasos" && district !== "getsemani") return
+      const motion = !still && !reduced.matches
+      const routine = routines[weather === "rain" ? "rain" : night ? "night" : weather]
+      if (motion) {
+        this.routineTime += delta
+        this.traveled += delta * routine.speed
+      }
+      const phase = Math.floor(this.routineTime / 1800) % 4
+      const vendor = district === "pegasos"
+      let pose = vendor ? routine.vendor[phase] : routine.musician[phase]
+      if (distance(position, local) <= 155) pose = position.x > local.x ? 6 : 3
+      else if (!motion) pose = 0
+      // Nico keeps time between conversations, with a faster rhythm after dark.
+      const beat = motion && !vendor && pose === 0 && weather !== "rain"
+        && this.routineTime % (night ? 600 : 900) < 160
+      this.neighbor.setFrame(pose + (beat ? 1 : 0))
+      if (vendor) {
+        const toward = position.x - captain.x
+        const facing = Math.abs(toward) < 50 ? 0 : toward > 0 ? 6 : 3
+        this.tomas.setFrame(distance(position, captain) <= 155 ? facing : motion ? routine.captain[phase] : 0)
+      }
+
       const lane = promenades[district]
       const span = lane.right - lane.left
-      if (!still && !reduced.matches) this.traveled += delta * .066
       const leg = this.traveled % (2 * span)
       const horizontal = lane.left + Math.min(leg, 2 * span - leg)
-      const stride = still || reduced.matches ? 0 : [0, 1, 0, 2][Math.floor(leg / 9) % 4]
-      const opacity = distance(position, { x: horizontal, y: lane.y }) < 62 ? .38 : 1
+      const stride = motion ? steps[Math.floor(leg / 9) % 4] : 0
+      const opacity = Math.hypot(position.x - horizontal, position.y - lane.y) < 75 ? .25 : 1
       this.walker.setPosition(horizontal, lane.y).setDepth(lane.y).setAlpha(opacity).setFrame((leg < span ? 6 : 3) + stride)
       this.walkerShadow.setPosition(horizontal, lane.y).setAlpha(opacity)
     }
@@ -215,7 +247,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
         this.neighborShadow.setPosition(local.x, local.y)
       }
       this.traveled = district === "pegasos" ? 450 : 220
-      this.promenade(0)
+      if (local) this.updateLocals(0, local)
       this.tomas.setVisible(district === "pegasos")
       this.captainShadow.setVisible(district === "pegasos")
       this.player.setPosition(position.x, position.y).setFrame(0)
@@ -367,12 +399,9 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
           events.step()
         }
       }
-      this.promenade(elapsed)
       const local = neighbor()
-      if (local) this.neighbor.setFrame(distance(position, local) > 155 ? 0 : position.x > local.x ? 6 : 3)
-      const toward = position.x - captain.x
-      this.tomas.setFrame(Math.abs(toward) < 50 ? 0 : toward > 0 ? 6 : 3)
-      const stride = moved > .01 && !reduced.matches ? [0, 1, 0, 2][Math.floor(this.walked / 10.5)] : 0
+      if (local) this.updateLocals(elapsed, local)
+      const stride = moved > .01 && !reduced.matches ? steps[Math.floor(this.walked / 10.5)] : 0
       this.player.setPosition(position.x, position.y).setDepth(position.y).setFrame(this.facing + stride)
       this.shadow.setPosition(position.x, position.y)
       const goal = path.at(-1)
@@ -433,6 +462,9 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
         scene.finishCrossfade()
         scene.illuminate(false)
       }
+    },
+    setWeather(value: WeatherMode) {
+      weather = value
     },
     setNight(value: boolean) {
       night = value

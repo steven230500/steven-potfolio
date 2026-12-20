@@ -6,9 +6,9 @@ const output = ".next/server/app"
 const sitemap = readFileSync("public/sitemap.xml", "utf8")
 
 for (const [route, markers] of Object.entries({
-  index: ['id="hero-title"', 'href="/puerto"', 'href="/cv"', 'id="contact"'],
+  index: ['id="hero-title"', 'href="/puerto"', 'href="/cv"', 'href="/cv?modo=resumen"', 'id="contact"'],
   puerto: ["data-district", "/puerto/opengraph-image"],
-  cv: ['id="projects"', "Steven Patiño Urquijo"],
+  cv: ['id="projects"', 'href="/cv?modo=resumen"', "Steven Patiño Urquijo"],
 })) {
   test(`Página estática y SEO de ${route}`, () => {
     const html = readFileSync(`${output}/${route}.html`, "utf8")

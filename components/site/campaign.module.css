@@ -90,12 +90,17 @@
   @keyframes sway { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
 }
 .bar, .foot { justify-content: space-between; }
+.shortLabel { display: none; }
+.cvLinks {
+  display: flex;
+  margin: 0 1rem 0 auto;
+}
+.cvLinks a:first-child { border-radius: 5px 0 0 5px; }
+.cvLinks a:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
 .explore {
   display: flex;
   align-items: center;
   gap: .65rem;
-  margin-left: auto;
-  margin-right: 1rem;
   padding: 0 1.1rem;
   min-height: 46px;
   color: var(--sun);
@@ -222,15 +227,26 @@
   .menu { margin: 1rem auto 0; width: min(87%, 23rem); }
   .menu a { font-size: 1.15rem; min-height: 46px; background-color: #ffffff06; }
   .menu [data-selected=true]::before { left: -1.3rem; width: 13px; }
-  .brand { display: none; }
-  .explore { margin: 0; padding: 0 .65rem; font-size: .95rem; gap: .4rem; }
+  .explore { padding: 0 .65rem; font-size: .95rem; gap: .4rem; }
   .tools :is(button, a) { width: 44px; }
   .help { display: none; }
   .foot { justify-content: center; }
 }
-@media (max-width: 410px) {
+@media (max-width: 850px), (max-aspect-ratio: 4/5) {
+  .brand { display: none; }
+  .cvLinks { margin: 0; }
+}
+@media (max-width: 510px) {
   .bar { flex-wrap: wrap; gap: .5rem; }
-  .explore { padding: 0 .45rem; font-size: .88rem; }
+  .longLabel, .cvLinks svg { display: none; }
+  .shortLabel { display: inline; }
+  .explore { min-width: 44px; justify-content: center; padding: 0 .45rem; font-size: .88rem; }
+}
+@media (max-width: 350px) {
+  .bar { margin-inline: -4px; gap: 4px; }
+  .explore { padding-inline: 4px; font-size: .81rem; }
+}
+@media (max-width: 410px) {
   .scene { padding-inline: 3vw; }
 }
 @media (max-width: 720px) and (max-height: 700px) {

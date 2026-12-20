@@ -121,7 +121,17 @@ Cada zona ofrece un acertijo que desbloquea una leyenda ficticia ilustrada. La c
 
 Para verificar, probar un error y un acierto en cada acertijo, revisar una leyenda de otra zona y recargar. Confirmar que una partida anterior con siete sellos abre el faro sin repetir misiones. Comprobar que la señal incorrecta reinicia la secuencia y que al recargar tras ganar se mantiene la presentación.
 
+### Llegada, interiores y logros
+
+La primera entrada a `/puerto` muestra un velero durante cinco segundos. Se puede saltar, cerrar con Escape y volver a ver en Ajustes. Las partidas existentes, los enlaces a misiones, el enlace al mapa y la preferencia de movimiento reducido omiten la entrada automática.
+
+En Reserday, Casa Añil y La Trinidad, abrir «Explorar el interior». La misión sigue montada mientras se investiga la escena. El campo `discoveries` de `cartagena.walk.v1` guarda solo los identificadores de los edificios con un secreto descubierto. El diario muestra cuatro logros calculados a partir de misiones, leyendas, interiores y faro. Con los tres secretos, el botón del mapa se convierte en una brújula dorada.
+
+Comprobar el regreso a la reserva con la cantidad de pasajeros intacta, los tres hallazgos en el diario tras recargar y la restauración de una partida sin `discoveries`. Cambiar entre lluvia, despejado, atardecer y noche en el puerto y la plaza. Las poses y los saludos de los vecinos y la velocidad del peatón cambian sin desplazar los puntos de interacción.
+
 ### CV
+
+La portada y el diario también enlazan a `/cv?modo=resumen`. Comprobar que los desplegables muestran la experiencia, que se puede pasar a todos los proyectos y que la impresión conserva el CV completo.
 
 La cabecera, el diario y Contacto enlazan a `/cv`. La página usa los empleos y proyectos de `lib/content.ts`, sin cargar Phaser. Probar los dos idiomas y la impresión en A4, con experiencia en la primera página y proyectos en la segunda.
 

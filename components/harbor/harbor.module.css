@@ -462,3 +462,17 @@
   .frame h2 { font-size: 22px; }
   .frame > header small { font-size: 10px; }
 }
+
+.modal[data-panel=arrival] { width: min(760px, 100% - 20px); }
+.modal[data-panel=arrival] h2 { font-size: clamp(19px, 4vw, 28px); }
+.world[data-compass=true] .tools button:first-child {
+  color: var(--gold);
+  background: radial-gradient(ellipse, #645031, #182e38);
+  box-shadow: inset 0 0 0 1px var(--gold), 0 0 14px #ffd17d80;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world[data-still=false][data-compass=true] .tools button:first-child svg {
+    animation: orient 900ms ease-out;
+  }
+  @keyframes orient { from { transform: rotate(-95deg); } 65% { transform: rotate(15deg); } }
+}

@@ -1,18 +1,86 @@
 "use client"
 
+import { Suspense, useEffect } from "react"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, ArrowUpRight, Printer } from "lucide-react"
-import { contact, jobs, projects } from "@/lib/content"
+import { contact, jobs, projects, stackLines } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import styles from "./resume.module.css"
 
 export function Resume() {
-  const { language, toggleLanguage, t } = useLanguage()
+  return (
+    <Suspense fallback={<ResumeView summary={false} />}>
+      <ResumeFromUrl />
+    </Suspense>
+  )
+}
+
+function ResumeFromUrl() {
+  const params = useSearchParams()
+  return <ResumeView summary={params.get("modo") === "resumen"} />
+}
+
+function RecruiterSummary() {
+  const { language, t } = useLanguage()
   const es = language === "es"
   return (
-    <main className={styles.cv} lang={language}>
+    <div className={styles.overview}>
+      <section>
+        <h2>{t.experience.title}</h2>
+        {jobs.map((job, index) => (
+          <details key={job.company} open={index === 0}>
+            <summary>
+              <strong>{job.company}</strong> · {job.role}
+              <small>{job.period[language]}</small>
+            </summary>
+            <p>{job.summary[language]}</p>
+            <small>{job.stack.join(" · ")}</small>
+            <div className={styles.references}>
+              {job.links.map(link => <a key={link.url} href={link.url}>{link.name}<ArrowUpRight size={14} /></a>)}
+            </div>
+          </details>
+        ))}
+      </section>
+      <section id="featured">
+        <h2>{es ? "Proyectos destacados" : "Selected projects"}</h2>
+        {projects.slice(0, 3).map(project => (
+          <div className={styles.highlight} key={project.name}>
+            <h3><a href={project.url}>{project.name}{project.status === "beta" && " · Beta"}<ArrowUpRight size={16} /></a></h3>
+            <p>{project.sector[language]}</p>
+            {project.role && <small>{project.role[language]}</small>}
+            <small>{project.stack.join(" · ")}</small>
+          </div>
+        ))}
+        <Link href="/cv#projects" scroll={false}>{es ? "Ver todos los proyectos" : "View all projects"} ({projects.length})</Link>
+      </section>
+      <section className={styles.skills}>
+        <h2>{es ? "Tecnologías" : "Technologies"}</h2>
+        {stackLines.map(line => (
+          <p key={line.lead.en}>{line.lead[language]} <strong>{line.items.join(", ")}</strong></p>
+        ))}
+      </section>
+    </div>
+  )
+}
+
+function ResumeView({ summary }: { summary: boolean }) {
+  const { language, toggleLanguage, t } = useLanguage()
+  const es = language === "es"
+  useEffect(() => {
+    if (!summary && window.location.hash === "#projects") {
+      const section = document.getElementById("projects")
+      section?.focus({ preventScroll: true })
+      section?.scrollIntoView()
+    }
+  }, [summary])
+  return (
+    <main className={styles.cv} data-summary={summary} lang={language}>
       <nav aria-label={es ? "Opciones del CV" : "Résumé options"}>
         <Link href="/"><ArrowLeft size={16} />{es ? "Portafolio" : "Portfolio"}</Link>
+        <Link className={styles.mode} href={summary ? "/cv" : "/cv?modo=resumen"}>
+          {summary ? (es ? "CV completo" : "Full CV") : (es ? "Modo reclutador" : "Recruiter view")}
+        </Link>
         <button type="button" onClick={toggleLanguage} aria-label={es ? "Read in English" : "Leer en español"}>{es ? "EN" : "ES"}</button>
         <button type="button" onClick={() => window.print()}><Printer size={16} />{es ? "Imprimir / PDF" : "Print / PDF"}</button>
       </nav>
@@ -23,11 +91,13 @@ export function Resume() {
         <p>{t.hero.lead}</p>
         <div>
           <a href={"mailto:" + contact.email}>{contact.email}</a>
+          {summary && <a className={styles.direct} href={contact.whatsapp}>WhatsApp</a>}
           <a href={contact.github}>GitHub</a>
           <a href={contact.linkedin}>LinkedIn</a>
-          <a href="#projects">{t.work.title} ↓</a>
+          <a href={summary ? "#featured" : "#projects"}>{t.work.title} ↓</a>
         </div>
       </header>
+      {summary && <RecruiterSummary />}
       <section>
         <h2>{t.experience.title}</h2>
         {jobs.map(job => <article key={job.company}>
@@ -35,7 +105,7 @@ export function Resume() {
           <div><strong>{job.role}</strong><p>{job.summary[language]}</p></div>
         </article>)}
       </section>
-      <section id="projects">
+      <section id="projects" tabIndex={-1}>
         <h2>{t.work.title}</h2>
         {projects.map(project => <article key={project.name}>
           <div>

@@ -4,6 +4,9 @@ import { districts, type District } from "./plaza"
 
 export const saveKey = "cartagena.walk.v1"
 
+export const buildings = ["agency", "residence", "projection"] as const
+export type Building = typeof buildings[number]
+
 const fortMissions = ["cartography", "calendar", "clinic", "privacy"] as const
 export type FortMission = typeof fortMissions[number]
 
@@ -32,6 +35,7 @@ export function restore() {
     ? saved.weather : "clear"
   return {
     hasGame: Boolean(hasGame),
+    discoveries: buildings.filter(id => Array.isArray(saved.discoveries) && saved.discoveries.includes(id)),
     weather,
     chapters,
     tactics,
