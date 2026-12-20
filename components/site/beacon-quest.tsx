@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react"
 import { flushSync } from "react-dom"
-import { Anchor, Castle, Check, KeyRound, Moon, Star, Sun, Wind } from "lucide-react"
+import { Anchor, Castle, Check, KeyRound, Star, Wind } from "lucide-react"
 import { contact } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import { CHAPTERS, type ChapterId } from "./section"
@@ -20,8 +20,8 @@ const challenges = {
     options: ["FALP", "Tul", "DD360"], answer: "FALP",
   },
   stack: {
-    es: ["El molino necesita una app móvil. ¿Qué herramienta de mi equipo usa Dart?", "Busca la primera tecnología de la sección de apps móviles."],
-    en: ["The mill needs a mobile app. Which tool in my kit uses Dart?", "Look for the first tool in the mobile apps section."],
+    es: ["El archivo necesita una app móvil. ¿Qué herramienta de mi equipo usa Dart?", "Busca la primera tecnología de la sección de apps móviles."],
+    en: ["The archive needs a mobile app. Which tool in my kit uses Dart?", "Look for the first tool in the mobile apps section."],
     options: ["Caddy", "NestJS", "Flutter"], answer: "Flutter",
   },
   about: {
@@ -30,8 +30,8 @@ const challenges = {
     options: ["Bogotá", "Cartagena", "Medellín"], answer: "Cartagena",
   },
   contact: {
-    es: ["La puerta del faro pide los últimos cuatro dígitos de mi teléfono. ¿Cuál es la clave?", "Abre Contacto y mira el número junto a «Llamar». No hace falta llamar."],
-    en: ["The lighthouse door needs the last four digits of my phone number. What’s the code?", "Open Contact and look beside “Call”. No need to call."],
+    es: ["El cofre del muelle pide los últimos cuatro dígitos de mi teléfono. ¿Cuál es la clave?", "Abre Contacto y mira el número junto a «Llamar». No hace falta llamar."],
+    en: ["The pier chest needs the last four digits of my phone number. What’s the code?", "Open Contact and look beside “Call”. No need to call."],
     options: [], answer: contact.phoneDisplay.replace(/\D/g, "").slice(-4),
   },
 }
@@ -44,11 +44,9 @@ type QuestProps = {
   save: (seals: ChapterId[]) => void
   select: (index: number) => void
   play: (cue: "seal" | "victory" | "back") => void
-  night: boolean
-  toggleNight: () => void
 }
 
-export function BeaconQuest({ destination, seals, save, select, play, night, toggleNight }: QuestProps) {
+export function BeaconQuest({ destination, seals, save, select, play }: QuestProps) {
   const { language, t } = useLanguage()
   const spanish = language === "es"
   const [miss, setMiss] = useState("")
@@ -82,7 +80,11 @@ export function BeaconQuest({ destination, seals, save, select, play, night, tog
     if (!next) return
     const index = CHAPTERS.indexOf(next)
     select(index)
-    document.querySelector<HTMLButtonElement>(`#world-map [data-stop="${index}"]`)?.focus()
+  }
+
+  function changeResetStep(update: () => void) {
+    flushSync(update)
+    quest.current?.querySelector("button")?.focus()
   }
 
   function reset() {
@@ -90,7 +92,6 @@ export function BeaconQuest({ destination, seals, save, select, play, night, tog
     setMiss("")
     save([])
     select(0)
-    document.querySelector<HTMLButtonElement>('#world-map [data-stop="0"]')?.focus()
   }
 
   return (
@@ -103,27 +104,26 @@ export function BeaconQuest({ destination, seals, save, select, play, night, tog
         })}
       </div>
       <div role="status" className={styles.goal}>
-        {complete ? (spanish ? "¡El faro vuelve a brillar!" : "The beacon shines again!") : (
-          <>{spanish ? "Enciende el faro" : "Light the beacon"} · {seals.length}/{CHAPTERS.length}</>
+        {complete ? (spanish ? "¡Cuaderno completo!" : "Notebook complete!") : (
+          <>{spanish ? "Completa el cuaderno" : "Complete the notebook"} · {seals.length}/{CHAPTERS.length}</>
         )}
       </div>
       {complete ? (
         <>
-          <p>{spanish ? "Los barcos vuelven a casa. Gracias por recorrer conmigo la bahía de Cartagena." : "The ships find their way home. Thanks for exploring Cartagena Bay with me."}</p>
+          <p>{spanish ? "Has descubierto los cinco capítulos de mi historia." : "You’ve discovered all five chapters of my story."}</p>
           {resetting ? (
             <div className={styles.choices}>
-              <button type="button" onClick={() => setResetting(false)}>{spanish ? "Cancelar" : "Cancel"}</button>
-              <button type="button" onClick={reset}>{spanish ? "Borrar sellos" : "Clear seals"}</button>
+              <button type="button" onClick={() => changeResetStep(() => setResetting(false))}>{spanish ? "Cancelar" : "Cancel"}</button>
+              <button type="button" onClick={() => changeResetStep(reset)}>{spanish ? "Borrar retos del cuaderno" : "Clear notebook challenges"}</button>
             </div>
           ) : (
             <div className={styles.choices}>
-              <button type="button" onClick={toggleNight}>{night ? <Sun size={16} /> : <Moon size={16} />}{night ? (spanish ? "Ver día" : "Day") : (spanish ? "Ver noche" : "Night")}</button>
-              <button type="button" onClick={() => setResetting(true)}>{spanish ? "Reiniciar" : "Replay"}</button>
+              <button type="button" onClick={() => changeResetStep(() => setResetting(true))}>{spanish ? "Reiniciar" : "Replay"}</button>
             </div>
           )}
         </>
       ) : earned ? (
-        <button type="button" onClick={nextChallenge}><Check size={18} />{spanish ? "Sello obtenido. Siguiente reto" : "Seal earned. Next challenge"}</button>
+        <button type="button" onClick={nextChallenge}><Check size={18} />{spanish ? "Siguiente reto" : "Next challenge"}</button>
       ) : (
         <>
           <p id="quest-question">{question}</p>

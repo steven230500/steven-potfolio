@@ -1,11 +1,9 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { projects } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import styles from "./booking.module.css"
 
-const reserday = projects.find((project) => project.name === "Reserday")!
 const capacity = 4
 const fare = 120_000
 
@@ -101,9 +99,9 @@ export function Booking({ onComplete }: { onComplete: () => void }) {
           </div>
           {stage === "booking" ? (
             <div className={styles.counter}>
-              <button type="button" aria-label={es ? "Quitar pasajero" : "Remove passenger"} disabled={count === 1} onClick={() => setCount(count - 1)}>−</button>
+              <button type="button" aria-label={es ? "Quitar pasajero" : "Remove passenger"} aria-disabled={count === 1} onClick={() => setCount(Math.max(1, count - 1))}>−</button>
               <b>{count}</b>
-              <button type="button" aria-label={es ? "Añadir pasajero" : "Add passenger"} disabled={count === capacity} onClick={() => setCount(count + 1)}>+</button>
+              <button type="button" aria-label={es ? "Añadir pasajero" : "Add passenger"} aria-disabled={count === capacity} onClick={() => setCount(Math.min(capacity, count + 1))}>+</button>
             </div>
           ) : <BoardingCode />}
         </div>
@@ -113,13 +111,6 @@ export function Booking({ onComplete }: { onComplete: () => void }) {
           : stage === "paid" ? (es ? "Validar embarque" : "Validate boarding")
           : (es ? "Volver a probar" : "Try again")}
       </button>
-      <p className={styles.about}>
-        <a href={reserday.url} target="_blank" rel="noopener noreferrer">
-          {reserday.name} ({reserday.status}) <span aria-hidden="true">↗</span>
-        </a>{" "}
-        {es ? "La app en Flutter usa una API en Go detrás de KrakenD y procesa pagos con Wompi."
-          : "The Flutter app uses a Go API behind KrakenD and processes payments with Wompi."}
-      </p>
     </div>
   )
 }

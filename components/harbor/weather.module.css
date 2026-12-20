@@ -1,0 +1,67 @@
+.weather {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sunset {
+  background:
+    radial-gradient(ellipse 80% 90% at 0 8%, #ffdf78a6, #ff913b42 50%, transparent 85%),
+    linear-gradient(135deg, #ffb34729, #f6503829 50%, #4b194861);
+}
+
+.light {
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse at top left, black 12%, transparent 85%);
+}
+
+.rain {
+  background:
+    radial-gradient(ellipse at 50% 60%, transparent 24%, #07193852),
+    linear-gradient(165deg, #10274873, #23618438 65%, #08385552);
+}
+
+/* Skew the tile and its travel together so each loop meets the next row. */
+.rain::before,
+.rain::after {
+  content: "";
+  position: absolute;
+  inset: -192px calc(-25vh - 72px) 0 0;
+  transform-origin: top left;
+  transform: skewX(-14deg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='192' fill='none' stroke='%23d7faff' shape-rendering='crispEdges'%3E%3Cpath d='M8 18v8M57 68v10M91 4v6M109 119v9M159 39v8M199 176v10M228 93v6M37 148v7M168 139v5'/%3E%3Cpath opacity='.55' d='M18 105v6M82 162v9M131 58v7M183 85v5M243 23v9M58 31v4M224 130v8M140 181v5'/%3E%3C/svg%3E");
+  opacity: .32;
+}
+
+.rain::after {
+  inset-block-start: -288px;
+  background-size: 384px 288px;
+  background-position: 91px 37px;
+  opacity: .52;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rain[data-still="false"]::before {
+    animation: fall .72s linear infinite;
+  }
+
+  .rain[data-still="false"]::after {
+    animation: fall .49s linear infinite;
+    --travel: 288px;
+  }
+
+  .sunset[data-still="false"] .motes {
+    animation: drift 9s steps(16) infinite alternate;
+  }
+}
+
+@keyframes fall {
+  to { transform: skewX(-14deg) translateY(var(--travel, 192px)); }
+}
+
+@keyframes drift {
+  to { transform: translate(8px, -5px); }
+}

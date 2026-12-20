@@ -1,11 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
-import { projects } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import styles from "./residence.module.css"
 
-const ihabitar = projects.find((project) => project.name === "iHabitar")!
 const ticket = "SOL-0417"
 const hop = 650
 
@@ -252,14 +250,6 @@ export function Residence({ onComplete }: { onComplete: () => void }) {
         </button>
       )}
 
-      <p className={styles.about}>
-        <a href={ihabitar.url} target="_blank" rel="noopener noreferrer" data-testid="residence-link">
-          {ihabitar.name} <span aria-hidden="true">↗</span>
-          <span className={styles.hidden}>{es ? " (abre en otra pestaña)" : " (opens in a new tab)"}</span>
-        </a>{" "}
-        {es ? "Web en Next.js, backend en Go con PostgreSQL, Redis y RabbitMQ, y apps Flutter para residentes y personal."
-          : "Next.js web, a Go backend with PostgreSQL, Redis and RabbitMQ, and Flutter apps for residents and staff."}
-      </p>
     </div>
   )
 }

@@ -1,11 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { projects } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import styles from "./cartography.module.css"
 
-const guide = projects.find((project) => project.name === "What to do Cartagena")!
 
 type PlaceId = "bovedas" | "baluarte" | "santodomingo" | "torre" | "pegasos" | "getsemani" | "bocagrande"
 type Text = { es: string; en: string }
@@ -316,18 +314,7 @@ export function Cartography({ onComplete }: { onComplete: () => void }) {
       ) : (
         <div className={styles.result} ref={resultRef} tabIndex={-1} data-testid="cartography-result">
           <strong className={styles.stamp}>{es ? "✓ Ruta trazada" : "✓ Route charted"}</strong>
-          <p>
-            {guide.summary[language]}
-          </p>
-          <ul className={styles.stack} aria-label={es ? "Tecnologías" : "Stack"}>
-            {guide.stack.map((item) => <li key={item}>{item}</li>)}
-          </ul>
-          <p className={styles.about}>
-            <a href={guide.url} target="_blank" rel="noopener noreferrer">
-              {guide.domain} <span aria-hidden="true">↗</span>
-            </a>{" "}
-            {guide.operated[language]}
-          </p>
+          <p>{routeNames}</p>
         </div>
       )}
 

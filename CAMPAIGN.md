@@ -44,45 +44,28 @@ Para repetirla, ejecutar `pnpm dev`, abrir `/` y empezar con el sonido en silenc
 
 Antes de publicar: probar Safari/iOS y Android reales, lector de pantalla, reducción de movimiento del sistema y sonido con altavoces. Medir contraste sobre el paisaje en ambas apariencias. No se ha certificado conformidad WCAG ni se ha desplegado.
 
-## Segunda fase: mapa de la bahía
+## Mapa único de Cartagena
 
-«Explorar mapa» abre un diálogo desde la portada. Durante la lectura aparece un acceso flotante. Los cinco destinos son Puerto de los Oficios (Proyectos), Ciudadela del Tiempo (Experiencia), Molino de los Vientos (Habilidades), Observatorio del Norte (Sobre mí) y Faro de la Bahía (Contacto). El mapa es opcional; siguen disponibles los enlaces directos.
+«Explorar Cartagena» abre el recorrido a pie. «Mapa de Cartagena y capítulos» y la brújula flotante de lectura enlazan a `/puerto?mapa=1`. Los dos accesos usan el mismo atlas que la tecla M, con los cuatro destinos, el clima y las leyendas. Cerrar el mapa devuelve al recorrido y elimina el parámetro. Si se recibe una misión válida, su enlace tiene prioridad.
 
-La ilustración WebP de 1024 × 1024 (307 KiB) se solicita al abrir el mapa. Las posiciones de los botones están en `world-map.tsx`; el camino de los pies del viajero está en `traveler.tsx`. Al sustituir la ilustración, revisar ambas series de coordenadas porcentuales. La música original dura 16 compases (~55 segundos) antes de repetirse y se controla por separado de los efectos. No se inicia al entrar ni guarda autorización entre visitas.
+«Capítulos del portafolio» abre el cuaderno dentro del atlas. Proyectos y Contacto corresponden a Los Pegasos, Experiencia a San Felipe, Habilidades al Archivo y Sobre mí a Getsemaní. Cada capítulo permite viajar a su zona o leer la sección original. Las flechas eligen capítulo y las teclas 1, 2 y 3 responden los retos con opciones. Contacto pide los cuatro últimos dígitos del teléfono publicado. No hace falta llamar. Escape vuelve de una escena al cuaderno.
+
+El único faro se enciende después de las siete misiones de la ciudad. Los cinco retos de lectura y los siete tableros de Táctica son extras opcionales. El prólogo, las conversaciones, la ficha y la música siguen disponibles en el cuaderno. El tablero acepta tacto, ratón y teclado. Mantener el orden de `TACTICS_LEVELS` alineado con `projects`.
+
+La partida `cartagena.walk.v1` guarda los retos en `chapters` y las rutas en `tactics`. Cuando estos campos faltan, se importan los valores válidos de `bay.seals.v1` y `bay.tactics.v1`. Las claves anteriores permanecen intactas. Una lista vacía guardada tras reiniciar el cuaderno tiene prioridad sobre los datos antiguos.
 
 ### Pruebas de regresión
 
-1. Abrir el mapa con Tab y Enter. El foco debe caer sobre el destino actual. Las cuatro flechas recorren el itinerario; Escape cierra y devuelve el foco al control de origen. Comprobado en Chromium.
-2. Tocar cada marcador y abrir su capítulo. Verificar fragmento, foco, desaparición del diálogo y reapertura desde el control flotante. Los cinco destinos pasaron. Repetir en inglés y comprobar las etiquetas; se verificó la traducción del mapa y de su acción principal.
-3. Comprobar que no se recortan mapa ni controles. Sin desbordamiento del diálogo en las mediciones a 320×568, 320×640, 390×844, 768×1024, 844×390 y 1440×900. Botones de destino de 44 px. La preferencia de movimiento reducido simulada en JavaScript omitió el desplazamiento del viajero y la transición de página.
-4. Activar música dejando efectos apagados. Se verificó la independencia de los estados en navegador. Ciclo, pausa en segundo plano y limpieza comprobados con dobles de prueba. Pendiente escuchar en equipos físicos y probar la preferencia de movimiento a nivel de sistema.
-5. `pnpm exec tsc --noEmit`, `pnpm build`, ESLint directo de los seis archivos TypeScript de la fase y `git diff --check` pasaron. No se corrigieron los problemas globales de lint de la primera fase. Estas pruebas de navegador son interactivas, no una suite persistente de CI.
-
-## Tercera fase: Enciende el faro
-
-En la portada, «Jugar en el mapa» («Jugar» en móvil estrecho) inicia la misión opcional. Cada destino propone una decisión basada en el contenido profesional. El faro pide una clave de cuatro dígitos que se encuentra en Contacto. Las pistas no requieren llamar ni enviar datos. El orden es libre y abrir un capítulo no consume ni regala sellos.
-
-Usar flechas para moverse, 1/2/3 para responder, o pulsar las opciones. Enter sobre el marcador seleccionado abre el capítulo. Los campos de texto conservan sus propias teclas. Al resolver un reto suena una señal si los efectos están activos. El quinto sello enciende el faro y desbloquea el epílogo, el mapa nocturno y el selector día/noche. Reiniciar requiere confirmar que se borrarán los sellos.
-
-El guardado local `bay.seals.v1` solo contiene identificadores de capítulos completados. No almacena respuestas, claves ni datos personales. Si el almacenamiento está bloqueado se conserva la partida hasta recargar. Para actualizar los retos, revisar `beacon-quest.tsx` cuando cambie el contenido del portafolio.
-
-**Verificación:** ejecución local temporal de Playwright en Chromium y WebKit a 320×568, 390×844, 768×1024, 844×390 y 1366×850. Sin desbordamiento del panel inicial. Se probaron respuesta incorrecta, pista, teclas numéricas, cinco sellos, recarga parcial y completa, cambio de iluminación, cancelar y confirmar reinicio, inglés y acceso directo al capítulo. Chromium también se probó con almacenamiento corrupto y bloqueado. No se añadió una dependencia ni una suite de CI.
-
-## Fase 4 · Rutas de la bahía
-
-Desde el mapa se puede elegir Prólogo, Hablar, Ficha o Táctica. El prólogo es opcional. Steven, Mauro y Tomás ofrecen cinco conversaciones según la isla y una pista por destino. La ficha muestra el equipo real y los dos contadores independientes. Escape regresa al mapa y devuelve el foco al control de origen. Otro Escape cierra el mapa.
-
-Táctica carga el tablero bajo demanda. Cada proyecto tiene un recorrido ilustrativo de su arquitectura, no un diagrama de producción. Mantener el orden de `TACTICS_LEVELS` alineado con `projects`. Tocar casillas contiguas o enfocar el tablero y usar flechas; atravesar las paradas numeradas en orden y terminar en el destino. Retroceso deshace y R reinicia la ruta actual. Se acepta cualquier ruta válida. El progreso `bay.tactics.v1` guarda dominios de misiones completadas, no movimientos parciales. Si falla la escritura se conserva en memoria hasta recargar. Borrar los sellos del faro no borra misiones.
-
-El mapa permite pausar el ambiente y respeta movimiento reducido. La música es opcional, varía por isla y añade una coda al reunir los sellos. Los efectos se habilitan por separado.
-
-**Verificación local:** Playwright temporal en Chromium y WebKit, 320×568, 390×844, 768×1024, 844×390 y 1366×850. Mapa inicial sin desbordamiento; las escenas largas permiten desplazamiento vertical en pantallas bajas. Se comprobaron las siete soluciones por teclado, una ruta táctil con almacenamiento bloqueado, persistencia tras recarga, foco al volver, pausa, idioma, música y regresión de los cinco sellos. Compilación, TypeScript y ESLint directo sobre los módulos de fase 4 pasaron. No incluye dispositivos físicos, lector de pantalla ni evaluación auditiva. Las pruebas temporales no forman parte de CI.
+- Abrir el atlas desde la portada y desde el diario. Recorrer las cuatro zonas y comprobar los enlaces de los cinco capítulos.
+- Comprobar la importación de ambos formatos, la recarga después de un reto y el reinicio independiente del cuaderno.
+- Probar la navegación con flechas, una respuesta equivocada y otra correcta, el campo numérico, la salida de una escena y las rutas tácticas.
+- Girar la pantalla con el atlas, el cuaderno y Táctica abiertos. Confirmar foco visible y ausencia de desbordamiento horizontal a 320 px.
 
 ## Fase 5 · Publicación
 
 El tablero ofrece cuatro direcciones táctiles en pantallas de hasta 768 px. La portada social usa una foto local de Cartagena y texto en español. El cambio de idioma se sincroniza entre pestañas; si falla el almacenamiento, se mantiene hasta recargar.
 
-Antes de publicar, ejecutar `pnpm lint`, `pnpm typecheck`, `pnpm build` y `git status --short`. Incluir también los componentes, CSS, hooks y WebP nuevos: `git commit -am` no los recoge. Nunca incluir `.env`. ESLint usa configuración plana; cuatro incidencias previas en componentes auxiliares se reportan como advertencias, no como bloqueos.
+Antes de publicar, ejecutar `pnpm lint`, `pnpm typecheck`, `pnpm build`, `node --test tests/release.test.mjs` y `git status --short`. Incluir también los componentes, CSS, hooks y WebP nuevos: `git commit -am` no los recoge. Nunca incluir `.env`. ESLint usa configuración plana; cuatro incidencias previas en componentes auxiliares se reportan como advertencias, no como bloqueos.
 
 **Servidor:** Docker con acceso de lectura a GHCR, Compose v2 con `--wait-timeout`, red externa `infra_infra_network` conectada al proxy y acceso SSH ya configurado. El flujo no instala software ni crea redes en producción. Verificar el acceso y guardar la referencia de la imagen en ejecución y copias privadas del Compose y `.env` anteriores antes del primer cambio.
 
@@ -96,7 +79,13 @@ Antes de publicar, ejecutar `pnpm lint`, `pnpm typecheck`, `pnpm build` y `git s
 
 Ejecutar `pnpm dev` y abrir `/puerto`. La portada incluye el acceso «Explorar Cartagena» y muestra el progreso al volver. La ruta está en el sitemap. Cada misión permite copiar un enlace directo, por ejemplo `/puerto?mision=ihabitar`. El enlace abre el barrio y dirige al jugador al proyecto sin transmitir los datos de su partida. El diario incluye un acceso a Contacto. Phaser se importa al montar el recorrido. El mapa es una interpretación de Cartagena, no una guía geográfica. El escenario combina Los Pegasos, la Torre del Reloj y La Bodeguita. La agencia de Reserday, los precios y horarios son ilustrativos. No hay pagos, llamadas a la API ni reservas reales.
 
-Caminar con WASD, flechas, joystick o tocando el suelo; Shift para correr. E o Enter junto a un destino para interactuar. Los marcadores, el objetivo inferior y la ayuda también permiten ir directamente a Tomás, a la agencia o al otro barrio. Esc cancela la marcha o cierra el diálogo. El botón Portafolio vuelve a la web normal. El sonido requiere activación.
+Caminar con WASD, flechas, joystick o tocando el suelo; Shift para correr. E o Enter junto a un destino para interactuar. Los marcadores, el objetivo inferior y la ayuda también permiten ir directamente a Tomás, a la agencia o al otro barrio. Esc cancela la marcha o cierra el diálogo. La flecha superior izquierda vuelve al portafolio. M abre el mapa y J abre el diario. Ajustes y ayuda agrupa el idioma, el sonido opcional, el modo nocturno, la pausa ambiental y los destinos cercanos.
+
+El cambio de zona funde los dos fondos durante 340 ms y conserva la iluminación. Con movimiento reducido o animaciones ambientales pausadas el cambio es inmediato. Para verificar, cruzar a pie y por viaje rápido, girar el dispositivo, probar de noche y abrir el diario durante una ruta. El joystick solo sigue al primer puntero y se centra al soltarlo, perder el foco, girar o abrir un diálogo.
+
+La tecla M o el botón del mapa abre el viaje rápido entre Los Pegasos, Getsemaní, San Felipe y el archivo. El mapa indica la ubicación actual y respeta el modo nocturno. El viaje cancela el trayecto anterior y conserva los sellos.
+
+Cada misión incluye una ficha técnica desplegable con una captura del proyecto, su despliegue, tecnologías y enlace. La captura se solicita al abrir la ficha. Al ganar un sello se puede seguir a la siguiente misión pendiente, con prioridad para la zona actual. Con siete sellos el botón abre el diario.
 
 El paso de la Torre del Reloj conecta con la plaza de la Trinidad en Getsemaní. En Casa Añil se puede asignar una fuga a mantenimiento y resolverla con iHabitar. La solicitud y su recorrido técnico son ilustrativos. En la iglesia de la Trinidad, Introduce propone una simulación ficticia de cuatro señales de proyección con un cambio de última hora. Las siete misiones son independientes y se pueden repetir.
 
@@ -106,7 +95,9 @@ La salida de Getsemaní lleva a San Felipe. En la terraza, el túnel izquierdo a
 
 La escalera sur vuelve a la terraza y la rampa del castillo lleva al puerto. En pantallas pequeñas, los tres accesos del archivo están en una fila bajo el encabezado. Para comprobar la transición entre escenarios, elegir el cofre desde Los Pegasos y regresar a Reserday desde el archivo. Pulsar Esc a mitad del trayecto debe cancelar también el siguiente tramo.
 
-El libro de la barra superior abre el diario. Cada sello dirige al proyecto correspondiente, pasando por la puerta si hay que cambiar de barrio. Moverse manualmente o pulsar Esc cancela la ruta completa. Al completar los tres sellos del puerto y la plaza, el diario muestra una postal de la bahía. Al reunir los siete se puede alternar entre esa postal y la del castillo.
+El libro de la barra superior abre el diario. Cada sello dirige al proyecto correspondiente, pasando por la puerta si hay que cambiar de barrio. Moverse manualmente o pulsar Esc cancela la ruta completa. Al completar los tres sellos del puerto y la plaza, el diario muestra una postal de la bahía. Al reunir los siete se puede alternar entre esa postal y la del castillo. La descarga genera en el navegador un PNG de 1200 × 800 de la postal seleccionada.
+
+Para verificar, viajar a cada zona con el mapa, recargar y confirmar la posición. Abrir las siete fichas desde enlaces directos y girar la pantalla con la ficha abierta. Continuar de Reserday a iHabitar y comprobar que el enlace anterior desaparece de la barra de dirección. Descargar las dos postales y revisar sus imágenes.
 
 Los guardados anteriores conservan las misiones ya completadas. Los cuatro sellos de San Felipe se guardan en el campo opcional `seals`. La clave local `cartagena.walk.v1` guarda el último barrio, la conversación con Tomás y las misiones completadas, no las respuestas ni las posiciones. Con almacenamiento bloqueado el progreso dura hasta salir o recargar.
 
@@ -121,6 +112,18 @@ Para verificar, alternar la luz en cada barrio, girar la pantalla con una conver
 La geometría está en `lib/harbor/plaza.ts`, en coordenadas de 1800 × 1200 referidas a los pies del personaje. Si cambia la ilustración, ajustar el contorno de la plaza y el muelle, las posiciones y el acceso a la agencia. Para verificar, recorrer los bordes, cancelar una ruta, entrar y salir con teclado y toque, simular una reserva de cuatro personas, validar el pase y volver a la portada.
 
 Verificación responsive local con Playwright temporal: Chromium y WebKit, de 320×568 a 1440×900, incluidos cambios de orientación con el diálogo abierto. Comprobar que el canvas iguale al área visible, que los controles no se solapen y que solo los diálogos largos necesiten desplazamiento vertical. Probar una asignación incorrecta y luego Mantenimiento, girar durante el envío, resolver, completar las cuatro señales de Introduce, volver al puerto y recargar. Verificar la postal y elegir un proyecto del otro barrio desde el diario.
+
+### Clima, leyendas y faro
+
+En el mapa (M), elegir entre despejado, atardecer y lluvia. El atardecer apaga el modo nocturno. La lluvia también funciona de noche. El archivo es interior y conserva el clima elegido para la salida. La pausa ambiental y el ajuste de movimiento reducido dejan la lluvia estática.
+
+Cada zona ofrece un acertijo que desbloquea una leyenda ficticia ilustrada. La colección de cuatro leyendas es opcional e independiente de los siete sellos. Con los siete sellos, abrir la misión final desde el diario y repetir la señal del barco para encender el faro. El clima, las leyendas y el faro se guardan con la partida anterior en `cartagena.walk.v1`.
+
+Para verificar, probar un error y un acierto en cada acertijo, revisar una leyenda de otra zona y recargar. Confirmar que una partida anterior con siete sellos abre el faro sin repetir misiones. Comprobar que la señal incorrecta reinicia la secuencia y que al recargar tras ganar se mantiene la presentación.
+
+### CV
+
+La cabecera, el diario y Contacto enlazan a `/cv`. La página usa los empleos y proyectos de `lib/content.ts`, sin cargar Phaser. Probar los dos idiomas y la impresión en A4, con experiencia en la primera página y proyectos en la segunda.
 
 ## Referencias de implementación
 

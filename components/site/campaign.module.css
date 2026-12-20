@@ -105,6 +105,21 @@
   border-radius: 5px;
   cursor: pointer;
 }
+.atlasLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  width: min(23rem, 100%);
+  min-height: 44px;
+  margin-top: .4rem;
+  color: var(--sun);
+  font: 500 .88rem/1.4 var(--font-archivo), sans-serif;
+  background: #07192a80;
+  border-top: 1px solid #edc58250;
+  cursor: pointer;
+}
+.atlasLink:hover { text-decoration: underline; text-underline-offset: 4px; }
 .explore:hover { background: #193c50; }
 .tools.dock {
   position: fixed;
@@ -124,7 +139,7 @@
   text-shadow: 0 2px 6px #041020;
 }
 .tools { background: #081929cc; border: 1px solid #ffe4ab73; border-radius: 5px; }
-.tools button {
+.tools :is(button, a) {
   position: relative;
   display: grid;
   place-items: center;
@@ -135,13 +150,13 @@
   color: inherit;
   border-radius: 0;
 }
-.tools button + button::before { content: ""; position: absolute; left: 0; height: 40%; border-left: 1px solid #ffdf9d70; }
-.tools button:hover, .tools [aria-pressed=true] { color: var(--sun); background: #fff1cf20; }
+.tools button + :is(button, a)::before { content: ""; position: absolute; left: 0; height: 40%; border-left: 1px solid #ffdf9d70; }
+.tools :is(button, a):hover, .tools [aria-pressed=true] { color: var(--sun); background: #fff1cf20; }
 .intro { margin-left: 3vw; font-family: var(--font-display); text-shadow: 0 2px 10px #021120b3; }
 .intro h1 { font-size: clamp(4rem, 7.7vw, 9rem); letter-spacing: -.05em; line-height: 1.08; }
 .intro p { margin-top: .45rem; font-size: clamp(1rem, 1.52vw, 1.5rem); color: #fff0cf; }
 .intro p span, .location span { color: var(--sun); font-size: .75em; margin: 0 .45em; }
-.menu { display: grid; gap: 4px; width: min(21rem, 100%); margin-top: clamp(2rem, 5vh, 4rem); }
+.menu { display: grid; gap: 4px; width: min(23rem, 100%); margin-top: clamp(1rem, 2.4vh, 2rem); }
 .menu a {
   display: flex;
   align-items: center;
@@ -203,21 +218,19 @@
   .questText small { font-size: .6rem; letter-spacing: .16em; }
   .questText strong { font-size: 1.08rem; }
   .questMeta { font-size: .74rem; margin-top: .1rem; }
+  .atlasLink { margin-inline: auto; width: min(87%, 23rem); font-size: .8rem; }
   .menu { margin: 1rem auto 0; width: min(87%, 23rem); }
   .menu a { font-size: 1.15rem; min-height: 46px; background-color: #ffffff06; }
   .menu [data-selected=true]::before { left: -1.3rem; width: 13px; }
-  .brand { gap: .45rem; font-size: .75rem; letter-spacing: .13em; }
-  .brand svg { width: 31px; }
   .brand { display: none; }
   .explore { margin: 0; padding: 0 .65rem; font-size: .95rem; gap: .4rem; }
-  .tools button { width: 44px; }
+  .tools :is(button, a) { width: 44px; }
   .help { display: none; }
   .foot { justify-content: center; }
 }
 @media (max-width: 410px) {
+  .bar { flex-wrap: wrap; gap: .5rem; }
   .explore { padding: 0 .45rem; font-size: .88rem; }
-  .explore .fullLabel { display: none; }
-  .explore { padding-inline: .8rem; }
   .scene { padding-inline: 3vw; }
 }
 @media (max-width: 720px) and (max-height: 700px) {
@@ -236,9 +249,12 @@
   .intro { margin: 0; text-align: left; }
   .intro h1 { font-size: 2.6rem; }
   .intro p { font-size: .95rem; }
+  .atlasLink { margin-inline: 0; width: min(21rem, 78%); }
   .quest, .menu { margin: .85rem 0 0; width: min(21rem, 78%); }
 }
 @media (max-width: 370px) {
+  .menu [data-selected=true]::before { display: none; }
+  .menu, .atlasLink { width: 95%; }
   .quest { width: 95%; gap: .45rem; padding-inline: .6rem; }
   .questText strong { font-size: 1rem; }
   .questMeta { gap: .35rem; }

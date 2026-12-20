@@ -18,8 +18,7 @@
 }
 
 .notice,
-.status,
-.about {
+.status {
   margin: 0;
   font-size: 13px;
 }
@@ -156,33 +155,6 @@
   border-radius: 3px;
   color: var(--red);
   transform: rotate(-3deg);
-}
-
-.stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.stack li {
-  padding: 1px 7px;
-  border: 1px solid #8a5a33;
-  border-radius: 3px;
-  font-size: 12px;
-}
-
-.about a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-right: 4px;
-  color: var(--red);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .status {

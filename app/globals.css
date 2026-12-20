@@ -293,3 +293,10 @@ html.vt-fade::view-transition-old(root) {
 html.vt-fade::view-transition-new(root) {
   animation: 260ms var(--ease-out) both hero-fade;
 }
+
+@media print {
+  html:has(main[lang] #projects), body:has(main[lang] #projects) {
+    color-scheme: light;
+    background: white;
+  }
+}

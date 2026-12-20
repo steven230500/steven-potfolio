@@ -19,7 +19,7 @@ ENV NODE_ENV=production
 ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY
 ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=$NEXT_PUBLIC_RECAPTCHA_SITE_KEY
 
-RUN pnpm lint && pnpm build
+RUN pnpm lint && pnpm build && node --test tests/release.test.mjs
 
 ### Runtime mínimo
 FROM node:22-alpine AS runner

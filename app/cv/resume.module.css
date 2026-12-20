@@ -1,0 +1,56 @@
+.cv {
+  width: min(920px, 100% - 32px);
+  margin: auto;
+  padding: 16px 0 64px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font: 16px/1.5 var(--font-archivo), sans-serif;
+}
+.cv nav, .cv header div, .cv a, .cv button { display: flex; align-items: center; gap: 6px; }
+.cv nav, .cv header div { flex-wrap: wrap; }
+.cv a, .cv button { color: var(--accent); min-height: 44px; cursor: pointer; font-weight: 650; }
+.cv a { text-decoration: underline; text-underline-offset: 4px; }
+.cv svg { flex: none; }
+.cv button { padding-inline: 12px; border-radius: 5px; background: var(--accent-soft); }
+.cv button:first-of-type { margin-left: auto; }
+.cv button:last-child { background: var(--accent); color: var(--accent-ink); }
+.cv header { border-top: 3px double var(--gold); padding-top: clamp(24px, 5vw, 60px); margin-top: 12px; }
+.cv header div { column-gap: 20px; margin-top: 12px; }
+.cv h1, .cv h2 { font-family: var(--font-display); line-height: 1.1; }
+.cv h1 { font-size: clamp(38px, 7vw, 76px); margin: 8px 0 14px; letter-spacing: -.035em; }
+.cv header p { max-width: 68ch; margin-top: 8px; }
+.cv h2 { margin: 36px 0 12px; font-size: 32px; }
+.cv article { display: grid; grid-template-columns: 28% 1fr; gap: 24px; border-top: 1px solid var(--line); padding-block: 18px; }
+.cv small { display: block; color: var(--text-2); font-size: .875em; margin-top: 4px; }
+.cv header small { letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.cv h3 { font-weight: 700; }
+@media screen and (max-width: 640px) {
+  .cv article { grid-template-columns: 1fr; gap: 8px; }
+  .cv nav { font-size: 14px; }
+  .cv button { padding-inline: 8px; }
+}
+@media print {
+  .cv {
+    color-scheme: light;
+    background: white;
+    color: #102939;
+    --bg: white;
+    --line: #d9ceb5;
+    --gold: #805b1a;
+    --accent: #124e52;
+    --text: #102939;
+    --text-2: #385259;
+    width: 100%;
+    font-size: 9.5pt;
+    line-height: 1.3;
+    padding: 0;
+  }
+  .cv nav, .cv header a:last-child, .cv svg { display: none; }
+  .cv a { min-height: 0; }
+  .cv header { padding-top: 8px; margin: 0; }
+  .cv h1 { font-size: 28pt; margin-block: 6px; }
+  .cv h2 { font-size: 18pt; margin-top: 14px; }
+  .cv h3 a { margin: 0; }
+  .cv article { break-inside: avoid; padding-block: 8px; gap: 12px; }
+  .cv section + section { break-before: page; }
+}

@@ -7,6 +7,7 @@ import { vaultTexture } from "./vault"
 import { captain, districts, exits, neighbors, promenades, type District, type Stop } from "./plaza"
 
 type Events = {
+  showPanel: (panel: "atlas" | "journal") => void
   ready: () => void
   failed: () => void
   arrive: (stop: Exclude<Stop, "gate" | "archive">) => void
@@ -94,6 +95,9 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
     if (Object.hasOwn(directions, key) || key === "shift") {
       event.preventDefault()
       held.add(key)
+    } else if ((key === "m" || key === "j") && !event.repeat && !event.shiftKey) {
+      event.preventDefault()
+      events.showPanel(key === "m" ? "atlas" : "journal")
     } else if (key === "escape") {
       stop()
     } else if (nearby && !event.repeat && (key === "e" || (key === "enter" && !(event.target as Element)?.closest("button,a")))) {
@@ -109,6 +113,8 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
   class HarborScene extends Scene {
     private background!: Phaser.GameObjects.Image
     private light?: Phaser.GameObjects.Image
+    private outgoing?: Phaser.GameObjects.RenderTexture
+    private fadeProgress = 0
     private neighbor!: Phaser.GameObjects.Image
     private neighborShadow!: Phaser.GameObjects.Ellipse
     private walker!: Phaser.GameObjects.Image
@@ -181,7 +187,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       if (!this.light) return
       this.tweens.killTweensOf(this.light)
       const alpha = night ? 1 : 0
-      if (animate && !reduced.matches) this.tweens.add({ targets: this.light, alpha, duration: 650 })
+      if (animate && !still && !reduced.matches) this.tweens.add({ targets: this.light, alpha, duration: 650 })
       else this.light.setAlpha(alpha)
     }
 
@@ -218,14 +224,37 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       this.layout()
     }
 
-    private cross(next: District) {
+    finishCrossfade() {
+      this.outgoing?.destroy()
+      this.outgoing = undefined
+    }
+
+    private captureDistrict() {
+      if (still || reduced.matches) return this.finishCrossfade()
+
+      // Keep the old camera framing and composite its lighting before fading.
+      const frame = this.add.renderTexture(0, 0, Math.ceil(this.scale.width / this.zoom), Math.ceil(this.scale.height / this.zoom))
+        .setOrigin(0).setScrollFactor(0).setDepth(-.5)
+      frame.draw(this.background, -this.offset.x, -this.offset.y)
+      if (this.light?.alpha) frame.draw(this.light, -this.offset.x, -this.offset.y)
+      if (this.outgoing) {
+        frame.draw(this.outgoing, 0, 0)
+        this.finishCrossfade()
+      }
+      this.outgoing = frame
+      this.fadeProgress = 0
+    }
+
+    cross(next: District) {
+      this.captureDistrict()
+      stop()
+      this.target.setVisible(false)
       district = next
       stops = districts[district].stops
       position = districts[district].start
       nearby = null
       events.nearby(null)
       this.displayDistrict()
-      if (!reduced.matches) this.cameras.main.fadeIn(360, 6, 27, 38)
       events.travel(district)
     }
 
@@ -234,8 +263,9 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       this.zoom = district === "sanfelipe" || district === "vault"
         ? Math.max(size.width / 1780, size.height / height, .5)
         : Math.max(.66, size.width / 1570, size.height / 1110)
+      this.outgoing?.setDisplaySize(size.width / this.zoom, size.height / this.zoom)
       this.cameras.main.setOrigin(0, 0).setZoom(this.zoom)
-      this.follow(1)
+      this.follow(1, true)
     }
 
     private water(time: number) {
@@ -251,18 +281,27 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       }
     }
 
-    private follow(blend: number) {
+    private follow(blend: number, force = false) {
+      const previousX = this.offset.x
+      const previousY = this.offset.y
       const visibleWidth = this.scale.width / this.zoom
       const visibleHeight = this.scale.height / this.zoom
       this.offset.x += (clamp(position.x - visibleWidth / 2, width - visibleWidth) - this.offset.x) * blend
       const focus = district === "sanfelipe" && this.scale.height > 540 ? .74 : .67
       this.offset.y += (clamp(position.y - visibleHeight * focus, height - visibleHeight) - this.offset.y) * blend
+      if (previousX === this.offset.x && previousY === this.offset.y && !force) return
       this.cameras.main.setScroll(this.offset.x, this.offset.y)
       const local = neighbor() ?? { x: -100, y: -100 }
       const bubbleX = Math.round((local.x - this.offset.x) * this.zoom)
       const bubbleY = Math.round((local.y - this.offset.y - 94) * this.zoom)
+      const short = this.scale.height <= 540
+      const edge = short ? 8 : Math.max(12, Math.min(40, this.scale.width * .024))
+      const docked = district === "vault" || this.scale.width <= 960 || short
+      const gateLeft = this.scale.width - edge - 144
+      const belowHeader = Math.ceil(edge + 100)
       let showBubble = bubbleX >= 25 && bubbleX <= this.scale.width - 25 &&
-        bubbleY >= 172 && bubbleY < this.scale.height - 130
+        bubbleY >= belowHeader && bubbleY < this.scale.height - 130 &&
+        (!docked || bubbleX + 26 < gateLeft || bubbleY >= belowHeader + 68)
       const occupied: { left: number; top: number; half: number }[] = []
       const pins = (Object.keys(stops) as Stop[]).filter(name => name !== "neighbor")
       pins.sort((first, second) => distance(position, stops[first]!) - distance(position, stops[second]!))
@@ -271,16 +310,13 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
         const lift = name === "archive" || name === "cartography" ? 145 : name === "projection" ? 136 : name === "talk" ? 90 : name === "gate" && district === "pegasos" ? 132 : 70
         const projected = Math.round((at.x - this.offset.x) * this.zoom)
         const anchor = Math.round((at.y - this.offset.y) * this.zoom)
-        const compact = this.scale.height <= 540 && this.scale.width >= 500
-        const top = Math.max(compact ? 104 : 76, anchor - Math.round(lift * this.zoom))
-        const half = name === "talk" ? 51 : compact ? 56 : 69
-        const min = compact && top < 160 ? 124 + half : half
-        const max = this.scale.width - (compact && top < 160 ? 150 + half : half)
-        const left = Math.min(max, Math.max(min, projected))
-        const underHeader = !compact && top < 168 && (left < 196 || left > this.scale.width - 220)
-        const fixedGate = name === "gate" && (district === "vault" || this.scale.width <= 960 || this.scale.height <= 540)
+        const top = Math.max(belowHeader, anchor - Math.round(lift * this.zoom))
+        const half = name === "talk" ? 51 : this.scale.width <= 560 || this.scale.height <= 500 ? 56 : 69
+        const fixedGate = name === "gate" && docked
+        const right = docked && top < belowHeader + 68 ? gateLeft : this.scale.width - 6
+        const left = Math.max(half + 6, Math.min(right - half, projected))
         const clash = occupied.some(pin => Math.abs(pin.left - left) < pin.half + half && Math.abs(pin.top - top) < 50)
-        const hidden = clash || Math.abs(left - projected) > 110 || underHeader || anchor < 60 || top > this.scale.height - 126
+        const hidden = clash || Math.abs(left - projected) > 110 || anchor < 60 || top > this.scale.height - 126
         if (!hidden && !fixedGate) occupied.push({ left, top, half })
         if (!hidden && Math.abs(left - bubbleX) < half + 27 && Math.abs(top - bubbleY) < 52) showBubble = false
         const pin = events.markers[name]
@@ -288,12 +324,17 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
         pin.style.setProperty("--visibility", hidden ? "hidden" : "visible")
       }
       const bubble = events.markers.neighbor
-      bubble.style.setProperty("--placement", `translate3d(${bubbleX}px,${bubbleY}px,0) translate(-50%,-100%)`)
+      bubble.style.setProperty("--placement", showBubble ? `translate3d(${bubbleX}px,${bubbleY}px,0) translate(-50%,-100%)` : "none")
       bubble.style.setProperty("--visibility", showBubble ? "visible" : "hidden")
     }
 
     update(time: number, delta: number) {
       if (!loaded || disposed || paused) return
+      if (this.outgoing) {
+        this.fadeProgress += delta / 340
+        if (still || reduced.matches || this.fadeProgress >= 1) this.finishCrossfade()
+        else this.outgoing.setAlpha((1 + Math.cos(Math.PI * this.fadeProgress)) / 2)
+      }
       this.water(time)
       const move = { ...stick }
       for (const key of held) {
@@ -337,7 +378,7 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
       const goal = path.at(-1)
       this.target.setVisible(!!goal)
       if (goal) this.target.setPosition(goal.x, goal.y)
-      this.follow(reduced.matches ? 1 : 1 - Math.exp(-elapsed / 85))
+      this.follow(still || reduced.matches ? 1 : 1 - Math.exp(-elapsed / 85), moved > .01)
       const close = (Object.keys(stops) as Stop[]).find(name =>
         name === "neighbor" ? local && distance(position, local) < 100 : name === "talk" ? distance(position, captain) < 102 : distance(position, stops[name]!) < 85
       ) ?? null
@@ -383,12 +424,24 @@ export function mountHarbor(parent: HTMLElement, events: Events) {
   window.addEventListener("blur", stop)
   return {
     visit,
-    setStill(value: boolean) { still = value },
+    travelTo(next: District) {
+      if (loaded && !disposed && next !== district) scene.cross(next)
+    },
+    setStill(value: boolean) {
+      still = value
+      if (still && loaded) {
+        scene.finishCrossfade()
+        scene.illuminate(false)
+      }
+    },
     setNight(value: boolean) {
       night = value
-      if (loaded) scene.illuminate(true)
+      if (loaded) {
+        scene.illuminate(!paused)
+        if (paused) game.loop.tick()
+      }
     },
-    steer: (vector: Point) => { stick = vector },
+    steer: (vector: Point) => { if (!paused) stick = vector },
     pause(value: boolean) {
       paused = value
       stop()

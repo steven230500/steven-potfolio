@@ -1,0 +1,94 @@
+.guide {
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--paper, #fff4dc);
+  overflow-wrap: anywhere;
+}
+
+.guide :is(button, a, input, select, summary) { min-width: 44px; min-height: 44px; }
+.guide :where(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tools {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.tools button:first-child { margin-right: auto; }
+.tools button, .index button { color: var(--gold); border-radius: 4px; }
+.tools button:hover, .index button:hover { background: #255469; }
+.guide :is(.tools, .index) [aria-pressed=true] {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.index {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 4px;
+}
+.index button {
+  position: relative;
+  flex-direction: column;
+  border: 1px solid #ffda9066;
+  font: 1.2rem var(--font-display);
+  padding-block: 6px;
+}
+.index svg { position: absolute; top: 2px; right: 2px; }
+.index span { font: 500 .85rem/1.2 var(--font-sans); }
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+  padding: 16px;
+  background: linear-gradient(110deg, #123748, #205555);
+  border-inline-start: 3px solid var(--gold);
+}
+.entry[data-night=true] {
+  background: radial-gradient(circle at 80% 0%, #425078, transparent 55%), #071729;
+}
+.travel { color: var(--gold); text-decoration: underline; text-underline-offset: 4px; }
+.entry h3 { font: clamp(1.45rem, 6cqi, 2rem)/1.2 var(--font-display); }
+.entry a {
+  padding: 8px 12px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 650;
+  border-radius: 4px;
+}
+.entry a:hover { background: var(--paper); }
+
+.quest { text-align: center; margin-top: 16px; }
+.quest h4 { font-size: .9rem; color: #c1d4db; }
+.quest [data-quest] { margin-inline: auto; border: 0; }
+
+/* Keep embedded scenes within the dialog, including its shared header styles. */
+.guide > div { max-width: 100%; }
+.guide > div header { flex-wrap: wrap; gap: 8px; margin: 0; }
+.guide > div header button { width: auto; height: auto; margin: 0; display: inline-flex; }
+.guide > div header h2 { font-size: 1.35rem; }
+
+@container (max-width: 510px) {
+  .index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .index button { flex-direction: row; font-size: .95rem; gap: 4px; }
+  .index button:last-child { grid-column: 1 / -1; }
+  .index span { font-size: .8rem; }
+  .entry { justify-content: center; text-align: center; }
+  .entry a { width: 100%; }
+}
+@container (max-width: 300px) {
+  .guide :has(> [data-scene]) { grid-template-columns: repeat(2, 1fr); row-gap: 6px; }
+  .index svg { top: 0; right: 0; }
+}
+@container (max-width: 235px) {
+  .index { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+  .quest [role=group] { flex-wrap: wrap; }
+}

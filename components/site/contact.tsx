@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { FileText } from "lucide-react"
 import { contact } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import { cn } from "@/lib/utils"
@@ -28,6 +29,7 @@ export function Contact() {
   }
 
   const channels = [
+    { href: "/cv", label: "CV", Icon: FileText },
     { href: contact.whatsapp, label: t.contact.whatsapp, Icon: WhatsappLogo, external: true },
     { href: contact.phoneHref, label: `${t.contact.call} ${contact.phoneDisplay}`, Icon: Phone },
     { href: contact.github, label: "GitHub", Icon: GithubLogo, external: true },

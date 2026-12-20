@@ -1,11 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { projects } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import styles from "./projection.module.css"
 
-const introduce = projects.find((project) => project.name === "Introduce")!
 
 type SlideId = "welcome" | "verse" | "chorus" | "patio" | "hall"
 type Text = { es: string; en: string }
@@ -239,13 +237,6 @@ export function Projection({ onComplete }: { onComplete: () => void }) {
         </button>
       )}
 
-      <p className={styles.about}>
-        <a href={introduce.url} target="_blank" rel="noopener noreferrer" data-testid="projection-link">
-          {introduce.name} <span aria-hidden="true">↗</span>
-          <span className={styles.hidden}>{es ? " (abre en otra pestaña)" : " (opens in a new tab)"}</span>
-        </a>{" "}
-        {introduce.summary[language]}
-      </p>
     </div>
   )
 }

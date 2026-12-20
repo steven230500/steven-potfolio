@@ -1,33 +1,22 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { flushSync } from "react-dom"
 import Link from "next/link"
-import { BookOpen, BriefcaseBusiness, ChevronRight, Compass, Gem, Mail, Map, MapPin, Music, Music2, UserRound, Volume2, VolumeX } from "lucide-react"
+import { BookOpen, BriefcaseBusiness, ChevronRight, Compass, FileText, Gem, Mail, Map, MapPin, Music, Music2, UserRound, Volume2, VolumeX } from "lucide-react"
 import { restore } from "@/lib/harbor/progress"
 import { useCampaignAudio } from "@/hooks/use-campaign-audio"
 import { useLanguage } from "@/lib/language-context"
 import { ThemeToggle } from "./theme-toggle"
 import { LocalTime } from "./local-time"
-import { CHAPTERS, type ChapterId } from "./section"
-import { WorldMap } from "./world-map"
+import { CHAPTERS } from "./section"
 import styles from "./campaign.module.css"
 
 const icons = { work: BriefcaseBusiness, experience: BookOpen, stack: Gem, about: UserRound, contact: Mail }
-const storageKey = "bay.seals.v1"
 const walkMissions = 7
 
 function restoreWalk() {
   const saved = restore()
-  return saved ? Number(saved.boarded) + Number(saved.repaired) + Number(saved.projected) + saved.seals.length : null
-}
-
-function restoreSeals(): ChapterId[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]")
-    if (Array.isArray(saved)) return CHAPTERS.filter(id => saved.includes(id))
-  } catch {}
-  return []
+  return saved?.hasGame ? Number(saved.boarded) + Number(saved.repaired) + Number(saved.projected) + saved.seals.length : null
 }
 
 export function Hero() {
@@ -35,12 +24,9 @@ export function Hero() {
   const spanish = language === "es"
   const [selected, setSelected] = useState(0)
   const [reading, setReading] = useState(false)
-  const [mapOpen, setMapOpen] = useState(false)
-  const [seals, setSeals] = useState<ChapterId[] | null>(null)
   const [walk, setWalk] = useState<number | null>(null)
-  const { enabled, toggle, play, musicEnabled, toggleMusic } = useCampaignAudio(selected, seals?.length === CHAPTERS.length)
+  const { enabled, toggle, play, musicEnabled, toggleMusic } = useCampaignAudio(selected, walk === walkMissions)
   const menu = useRef<HTMLElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     const sync = () => setWalk(restoreWalk())
@@ -56,31 +42,9 @@ export function Hero() {
     return () => observer.disconnect()
   }, [])
 
-  function save(updated: ChapterId[]) {
-    setSeals(updated)
-    try { localStorage.setItem(storageKey, JSON.stringify(updated)) } catch {}
-  }
-
-  function openMap() {
-    const progress = seals ?? restoreSeals()
-    flushSync(() => {
-      setSeals(progress)
-      if (reading) {
-        const current = CHAPTERS.findIndex(id => (document.getElementById(id)?.getBoundingClientRect().bottom ?? 0) > window.innerHeight * .35)
-        if (current >= 0) setSelected(current)
-      } else if (progress.includes(CHAPTERS[selected]) && progress.length < CHAPTERS.length) {
-        setSelected(CHAPTERS.findIndex(id => !progress.includes(id)))
-      }
-      setMapOpen(true)
-    })
-    dialog.current?.showModal()
-    dialog.current?.querySelector<HTMLButtonElement>('[data-stop][aria-pressed="true"]')?.focus({ preventScroll: true })
-    play("confirm")
-  }
-
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
-      if (dialog.current?.open || event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.isComposing) return
+      if (event.defaultPrevented || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.isComposing) return
       const target = event.target
       if (!(target instanceof HTMLElement) || target.isContentEditable || target.closest("input,textarea,select,dialog,[role=dialog]")) return
       const links = menu.current?.querySelectorAll("a")
@@ -146,9 +110,9 @@ export function Hero() {
           </svg>
           {spanish ? "Portafolio" : "Portfolio"}
         </div>
-        <button type="button" className={styles.explore} aria-haspopup="dialog" onClick={openMap}>
-          <Map size={20} aria-hidden="true" /><span>{spanish ? "Jugar" : "Play"}<span className={styles.fullLabel}>{spanish ? " en el mapa" : " the map"}</span></span>
-        </button>
+        <Link href="/cv" className={styles.explore} prefetch={false}>
+          <FileText size={18} aria-hidden /><span>{spanish ? "Ver CV" : "View CV"}</span>
+        </Link>
         <div className={styles.tools}>
           {music}
           <button type="button" onClick={toggle} aria-pressed={enabled} aria-label={spanish ? "Sonido" : "Sound"}>
@@ -193,6 +157,9 @@ export function Hero() {
             )
           })}
         </nav>
+        <Link href="/puerto?mapa=1" className={styles.atlasLink} prefetch={false}>
+          <Map size={18} aria-hidden /> {spanish ? "Mapa de Cartagena y capítulos" : "Cartagena map and chapters"}
+        </Link>
       </div>
       <footer className={styles.foot}>
         <div className={styles.help}>
@@ -205,12 +172,10 @@ export function Hero() {
       {reading && (
         <div className={`${styles.tools} ${styles.dock}`}>
           {music}
-          <button type="button" aria-haspopup="dialog" onClick={openMap}
-            aria-label={spanish ? "Explorar mapa" : "Explore map"}><Map size={22} /></button>
+          <Link href="/puerto?mapa=1" prefetch={false}
+            aria-label={spanish ? "Mapa de Cartagena" : "Map of Cartagena"}><Map size={22} /></Link>
         </div>
       )}
-      {mapOpen && seals && <WorldMap dialog={dialog} selected={selected} select={select} play={play} music={music}
-        seals={seals} save={save} onClose={() => setMapOpen(false)} />}
     </section>
   )
 }

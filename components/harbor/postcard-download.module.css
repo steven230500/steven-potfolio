@@ -1,0 +1,35 @@
+.download {
+  margin-top: 12px;
+  min-width: 0;
+}
+
+.download button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--gold);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.download button:hover:enabled {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.download button:disabled {
+  cursor: progress;
+  color: var(--paper);
+}
+
+.error {
+  margin-top: 8px;
+  color: var(--paper);
+}

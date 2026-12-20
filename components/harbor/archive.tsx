@@ -1,12 +1,10 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { projects } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import styles from "./archive.module.css"
 
-const names = { calendar: "Casa Vida", clinic: "Reformar IPS", privacy: "Grupo La Fe" }
-type ArchiveProps = { project: keyof typeof names; onComplete: () => void }
+type ArchiveProps = { project: "calendar" | "clinic" | "privacy"; onComplete: () => void }
 
 function Library() {
   return (
@@ -46,7 +44,6 @@ export function Archive(props: ArchiveProps) {
 function Mission({ project, onComplete }: ArchiveProps) {
   const { language } = useLanguage()
   const es = language === "es"
-  const site = projects.find(({ name }) => name === names[project])!
   const [role, setRole] = useState("")
   const [slot, setSlot] = useState("")
   const [route, setRoute] = useState<string[]>([])
@@ -161,9 +158,6 @@ function Mission({ project, onComplete }: ArchiveProps) {
         <button type="button" className={styles.action} onClick={submit}>
           {done ? (es ? "Repetir" : "Replay") : copy.action}
         </button>
-        <a href={site.url} target="_blank" rel="noopener noreferrer">
-          {es ? "Visitar" : "Visit"} {site.name} ↗
-        </a>
       </div>
     </div>
   )

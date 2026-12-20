@@ -52,8 +52,7 @@
   flex-wrap: wrap;
 }
 
-.paper button,
-.paper a {
+.paper button {
   min-height: 44px;
   min-width: 44px;
   color: inherit;
@@ -103,14 +102,6 @@
 
 .paper button:disabled {
   cursor: default;
-}
-
-.paper a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .paper :is(button, a):focus-visible {

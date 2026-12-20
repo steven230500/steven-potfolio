@@ -1,0 +1,355 @@
+.atlas {
+  /* Day palette */
+  --sea: #4ca9ba;
+  --bay: #58bbbe;
+  --speck: #2d7487;
+  --wave: #bfe8ea;
+  --land: #8bb071;
+  --hill: #6f9a5a;
+  --city: #f0dfae;
+  --barrio: #f4c98a;
+  --stone: #8a5a33;
+  --roof: #b5553a;
+  --fort: #d8c49a;
+  --earth: #5a3a22;
+  --cut: #2f1d10;
+  --vault: #b89a6a;
+  --door: #2f1d10;
+  --pier: #6b4a2b;
+  --ink: #12323d;
+  --route: #a5281b;
+  --pin: #fff4d9;
+  --pin-ink: #4a2f1a;
+  --here: #f2c94c;
+  --plaque: #fff4d9;
+  --surface: #0b2231;
+  --text: #fff4d9;
+  --muted: #c9d8d6;
+  --button: #f0e0b2;
+  --button-ink: #3a2412;
+  container-type: inline-size;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  color: var(--text);
+  font: 14px/1.4 var(--font-sans, Arial), sans-serif;
+  text-align: left;
+}
+
+.atlas[data-night] {
+  --sea: #0c2236;
+  --bay: #10293f;
+  --speck: #1b3a55;
+  --wave: #3d6b86;
+  --land: #1f3a32;
+  --hill: #284836;
+  --city: #5b5370;
+  --barrio: #6b4f63;
+  --stone: #2a2238;
+  --roof: #3b2f4c;
+  --fort: #7a7290;
+  --earth: #24170e;
+  --cut: #f2c94c;
+  --vault: #8a7350;
+  --door: #ffda90;
+  --pier: #3a2a20;
+  --ink: #c9dcef;
+  --route: #ff8a6b;
+  --pin: #1b2a40;
+  --pin-ink: #ffe9b0;
+  --here: #ffda90;
+  --plaque: #1b2a40;
+}
+
+.lede {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lede strong {
+  color: var(--text);
+}
+
+.layout {
+  display: grid;
+  gap: 10px;
+}
+
+.frame {
+  padding: 4px;
+  background: #3a2412;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #8a5a33, 0 0 0 2px #1d1209;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  touch-action: manipulation;
+}
+
+.map * {
+  transition: fill 400ms steps(4), stroke 400ms steps(4);
+}
+
+.sea { fill: var(--sea); }
+.bay { fill: var(--bay); }
+.dither { fill: var(--speck); }
+.wave { stroke: var(--wave); }
+.land { fill: var(--land); }
+.hill { fill: var(--hill); }
+.fort { fill: var(--fort); }
+.wall { fill: var(--stone); }
+.roof { fill: var(--roof); }
+.earth { fill: var(--earth); }
+.cut { stroke: var(--cut); }
+.vault { fill: var(--vault); }
+.door { fill: var(--door); }
+.pier { fill: var(--pier); }
+.bridge { fill: var(--stone); }
+.clock { fill: #f2c94c; }
+.pegasus { fill: #fff4d9; }
+.star { fill: #fff4d9; }
+.moon { fill: #ffe9b0; opacity: 0.7; }
+.window { fill: #ffd56a; }
+.tower { fill: #c8d2d8; stroke: #23404d; stroke-width: 1; }
+
+.city {
+  fill: var(--city);
+  stroke: var(--stone);
+}
+
+.barrio {
+  fill: var(--barrio);
+  stroke: var(--stone);
+  stroke-width: 2;
+}
+
+.ink {
+  fill: var(--ink);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.route {
+  stroke: var(--route);
+  stroke-dasharray: 6 3;
+}
+
+.tunnel {
+  stroke: var(--route);
+  stroke-dasharray: 2 3;
+  opacity: 0.85;
+}
+
+.marker {
+  cursor: pointer;
+}
+
+.pin {
+  fill: var(--pin);
+  stroke: var(--pin-ink);
+}
+
+.marker text {
+  fill: var(--pin-ink);
+  pointer-events: none;
+}
+
+.ring {
+  stroke: transparent;
+}
+
+.marker:hover .ring,
+.active .ring {
+  stroke: var(--route);
+}
+
+.here {
+  cursor: default;
+}
+
+.here .pin {
+  fill: var(--here);
+  stroke: #4a2f1a;
+}
+
+.here text {
+  fill: #4a2f1a;
+}
+
+.here .ring,
+.here:hover .ring {
+  stroke: var(--here);
+}
+
+.arrow {
+  fill: var(--here);
+  stroke: #4a2f1a;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.tags {
+  display: none;
+  pointer-events: none;
+}
+
+.tags rect {
+  fill: var(--plaque);
+  stroke: var(--pin-ink);
+  stroke-width: 1;
+}
+
+.tags text {
+  fill: var(--pin-ink);
+  font-family: var(--font-sans, Arial), sans-serif;
+}
+
+.tags .tagHere rect {
+  fill: var(--here);
+  stroke: #4a2f1a;
+}
+
+.tags .tagHere text {
+  fill: #4a2f1a;
+}
+
+@container (min-width: 380px) {
+  .tags { display: inline; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .here .ring {
+    animation: pulse 1.2s steps(2, jump-none) infinite;
+  }
+
+  .arrow path {
+    animation: bob 900ms steps(2, jump-none) infinite;
+  }
+
+  @keyframes pulse {
+    50% { stroke: transparent; }
+  }
+
+  @keyframes bob {
+    50% { transform: translateY(-3px); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map * { transition: none; }
+}
+
+.stops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--button);
+  color: var(--button-ink);
+  font: inherit;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stop b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--button-ink);
+  background: #fff4d9;
+  font: 700 12px/1 ui-monospace, monospace;
+}
+
+.stop span {
+  display: grid;
+  min-width: 0;
+}
+
+.stop strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.stop small {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.stop:not([aria-current]):hover {
+  filter: brightness(1.08);
+}
+
+.stop:not([aria-current]):active {
+  transform: translateY(1px);
+}
+
+.stop[aria-current] {
+  background: var(--here);
+  color: #3a2412;
+  box-shadow: inset 0 0 0 2px #4a2f1a;
+  cursor: default;
+}
+
+.stop[aria-current] b {
+  background: #3a2412;
+  color: var(--here);
+}
+
+.stop[aria-current] small {
+  font-weight: 700;
+  opacity: 1;
+}
+
+.stop:focus-visible {
+  outline: 3px solid #62e4d6;
+  outline-offset: 2px;
+}
+
+@container (max-width: 270px) {
+  .stops { gap: 5px; }
+  .stop { gap: 6px; padding-inline: 6px; }
+  .stop b { width: 20px; height: 20px; font-size: 11px; }
+  .stop strong { font-size: 13px; }
+  .stop small { font-size: 11px; }
+}
+
+@container (min-width: 590px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 184px; gap: 16px; align-items: center; }
+  .stops { grid-template-columns: 1fr; gap: 10px; }
+  .stop { min-height: 58px; padding-inline: 14px; gap: 12px; }
+  .stop strong { font-size: 16px; }
+}
+
+/* Short landscape screens: map beside the destinations so nothing needs a long scroll. */
+@media (orientation: landscape) and (max-height: 520px) {
+  @container (min-width: 440px) {
+    .layout {
+      grid-template-columns: minmax(0, 1.55fr) minmax(140px, 1fr);
+      align-items: start;
+    }
+
+    .stops { grid-template-columns: 1fr; }
+  }
+}

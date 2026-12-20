@@ -2,12 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 import Link from "next/link"
-import { ArrowLeft, BookOpen, Check, ChevronRight, CircleHelp, Compass, DoorOpen, MessageCircle, Moon, Sun, Volume2, VolumeX, X } from "lucide-react"
+import dynamic from "next/dynamic"
+import { CHAPTERS, type ChapterId } from "@/lib/harbor/chapters"
+import { ArrowLeft, BookOpen, Check, ChevronRight, Languages, Pause, Settings2, Compass, DoorOpen, Map, MessageCircle, Moon, Sun, Volume2, VolumeX, X } from "lucide-react"
 import { useHarborAudio } from "@/hooks/use-harbor-audio"
 import { useLanguage } from "@/lib/language-context"
 import type { mountHarbor } from "@/lib/harbor/game"
 import { districts, exits, type District, type Stop } from "@/lib/harbor/plaza"
-import { restore, saveKey, type FortMission } from "@/lib/harbor/progress"
+import { restore, saveKey, type WeatherMode, type FortMission } from "@/lib/harbor/progress"
+import { Weather } from "./weather"
+import { Finale } from "./finale"
+import { Legends } from "./legends"
+import { Atlas } from "./atlas"
+import { ProjectDossier } from "./project-dossier"
+import { PostcardDownload } from "./postcard-download"
 import { Archive } from "./archive"
 import { Cartography } from "./cartography"
 import { Neighbor } from "./neighbor"
@@ -17,7 +25,11 @@ import { Projection } from "./projection"
 import { Stamp } from "./stamp"
 import styles from "./harbor.module.css"
 
-type Panel = Exclude<Stop, "gate" | "archive"> | "help" | "journal"
+const ChapterGuide = dynamic(() => import("@/components/site/chapter-guide").then(m => m.ChapterGuide), {
+  loading: () => <progress aria-label="Capítulos / Chapters" />,
+})
+
+type Panel = Exclude<Stop, "gate" | "archive"> | "help" | "journal" | "atlas" | "chapters" | "finale"
 type Engine = ReturnType<typeof mountHarbor>
 const destinations = {
   agency: "reserday", residence: "ihabitar", projection: "introduce",
@@ -51,8 +63,13 @@ export function Harbor() {
   const es = language === "es"
   const { enabled, toggle, play } = useHarborAudio()
   const surface = useRef<HTMLDivElement>(null)
+  const stickPointer = useRef<number | null>(null)
+  const joystick = useRef<HTMLDivElement>(null)
+  const mapButton = useRef<HTMLButtonElement>(null)
+  const journalButton = useRef<HTMLButtonElement>(null)
   const markers = useRef({} as Record<Stop, HTMLElement>)
   const engine = useRef<Engine | null>(null)
+  const returningToAtlas = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading")
   const [panel, setPanel] = useState<Panel | null>(null)
@@ -62,8 +79,13 @@ export function Harbor() {
   const [repaired, setRepaired] = useState(false)
   const [projected, setProjected] = useState(false)
   const [bay, setBay] = useState(false)
+  const [chapters, setChapters] = useState<ChapterId[]>([])
+  const [tactics, setTactics] = useState<string[]>([])
   const [seals, setSeals] = useState<FortMission[]>([])
   const [still, setStill] = useState(false)
+  const [weather, setWeather] = useState<WeatherMode>("clear")
+  const [legends, setLegends] = useState<District[]>([])
+  const [beacon, setBeacon] = useState(false)
   const [night, setNight] = useState(false)
   const [district, setDistrict] = useState<District>("pegasos")
   const port = district === "pegasos"
@@ -88,10 +110,13 @@ export function Harbor() {
     : objective?.stop ?? (district === "sanfelipe" && seals.length < 4 ? "archive"
       : district === "vault" && seals.length === 4 && !hasPostcard ? entries.find(entry => !entry.done)?.stop ?? "gate"
       : "gate")
+  const currentMission = entries.find(entry => entry.stop === panel)
+  const nextMission = objective ?? entries.find(entry => !entry.done)
+  const atlas = es ? "Mapa de Cartagena" : "Map of Cartagena"
   const journal = es ? "Diario de viaje" : "Travel journal"
   const progress = `${completed}/${entries.length}`
   const sound = es ? "Sonido ambiental" : "Ambient sound"
-  const help = es ? "Cómo explorar" : "How to explore"
+  const help = es ? "Ajustes y ayuda" : "Settings and help"
   const captain = es ? "Hablar con Tomás" : "Talk to Tomás"
   const enter = es ? "Entrar a Reserday" : "Enter Reserday"
   const back = !hasNeighbor ? (es ? "Volver a " : "Back to ") + names[district] : port ? (es ? "Volver al puerto" : "Back to the harbor") : (es ? "Volver a la plaza" : "Back to the plaza")
@@ -99,6 +124,9 @@ export function Harbor() {
   const neighborName = port ? "Rosa" : "Nico"
   const nightLabel = es ? "Modo nocturno" : "Night mode"
   const headings: Record<Panel, [string, string]> = {
+    finale: [es ? "Misión final" : "Final mission", es ? "El faro de la bahía" : "The bay lighthouse"],
+    chapters: [atlas, es ? "Capítulos" : "Chapters"],
+    atlas: [es ? "Viaje rápido" : "Fast travel", atlas],
     cartography: [es ? "San Felipe · Cartografía" : "San Felipe · Cartography", "What to do Cartagena"],
     calendar: [names.vault, "Casa Vida"],
     clinic: [names.vault, "Reformar IPS"],
@@ -134,24 +162,51 @@ export function Harbor() {
     play("success")
   }
 
+  const releaseStick = useCallback(() => {
+    const id = stickPointer.current
+    if (id === null) return
+    stickPointer.current = null
+    const control = joystick.current
+    if (control?.hasPointerCapture(id)) control.releasePointerCapture(id)
+    control?.style.removeProperty("--horizontal")
+    control?.style.removeProperty("--vertical")
+    engine.current?.steer({ x: 0, y: 0 })
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener("blur", releaseStick)
+    window.addEventListener("resize", releaseStick)
+    return () => {
+      window.removeEventListener("blur", releaseStick)
+      window.removeEventListener("resize", releaseStick)
+    }
+  }, [releaseStick])
+
   const open = useCallback((next: Panel) => {
+    releaseStick()
     engine.current?.pause(true)
-    if (next !== "help" && next !== "journal") play(next === "talk" || next === "neighbor" ? "talk" : "door")
+    if (next !== "help" && next !== "journal" && next !== "atlas" && next !== "chapters") play(next === "talk" || next === "neighbor" ? "talk" : "door")
     setPanel(next)
-  }, [play])
+  }, [play, releaseStick])
 
   useEffect(() => {
     let active = true
     import("@/lib/harbor/game").then(({ mountHarbor }) => {
       if (!active || !surface.current) return
       const saved = restore()
-      const slug = new URLSearchParams(location.search).get("mision")
+      const params = new URLSearchParams(location.search)
+      const slug = params.get("mision")
       const mission = (Object.keys(destinations) as Mission[]).find(key => destinations[key] === slug)
       const initial = mission
         ? (Object.keys(districts) as District[]).find(key => mission in districts[key].stops)
         : saved?.district
       setDistrict(initial ?? "pegasos")
       if (saved) {
+        setChapters(saved.chapters)
+        setTactics(saved.tactics)
+        setWeather(saved.weather)
+        setLegends(saved.legends)
+        setBeacon(saved.beacon)
         setSeals(saved.seals)
         setStill(saved.still)
         setNight(saved.night)
@@ -164,10 +219,16 @@ export function Harbor() {
         still: saved?.still ?? false,
         night: saved?.night ?? false,
         initial: initial ?? "pegasos",
-        travel: next => { setDistrict(next); play("door") },
+        travel: next => { releaseStick(); setDistrict(next); play("door") },
+        showPanel: next => {
+          const trigger = next === "atlas" ? mapButton : journalButton
+          trigger.current?.focus({ preventScroll: true })
+          open(next)
+        },
         ready: () => {
           setStatus("ready")
           if (mission) engine.current?.visit(mission)
+          else if (params.get("mapa") === "1") open("atlas")
         },
         failed: () => setStatus("failed"),
         nearby: setNearby,
@@ -181,20 +242,43 @@ export function Harbor() {
       engine.current?.destroy()
       engine.current = null
     }
-  }, [play, open])
+  }, [play, open, releaseStick])
 
   useEffect(() => {
     if (!ready) return
-    try { localStorage.setItem(saveKey, JSON.stringify({ district, seals, met, boarded, repaired, projected, night, still })) } catch {}
-  }, [ready, district, seals, met, boarded, repaired, projected, night, still])
+    try { localStorage.setItem(saveKey, JSON.stringify({ district, seals, met, boarded, repaired, projected, night, still, weather, legends, beacon, chapters, tactics })) } catch {}
+  }, [ready, district, seals, met, boarded, repaired, projected, night, still, weather, legends, beacon, chapters, tactics])
 
   useEffect(() => {
-    if (panel) dialog.current?.showModal()
+    const modal = dialog.current
+    if (!panel || !modal) return
+    if (!modal.open) modal.showModal()
+    else {
+      modal.scrollTop = 0
+      if (panel === "atlas" && returningToAtlas.current) {
+        modal.querySelector<HTMLButtonElement>("[data-guide]")?.focus()
+        returningToAtlas.current = false
+      } else if (panel !== "chapters" || !modal.contains(document.activeElement)) {
+        modal.querySelector<HTMLButtonElement>("header button")?.focus({ preventScroll: true })
+      }
+    }
   }, [panel])
+
+  function backToAtlas() {
+    returningToAtlas.current = true
+    open("atlas")
+  }
 
   function close(travel?: Stop) {
     if (panel === "talk") setMet(true)
+    const address = new URL(location.href)
+    if (address.searchParams.has("mision") || address.searchParams.has("mapa")) {
+      address.searchParams.delete("mapa")
+      address.searchParams.delete("mision")
+      history.replaceState(history.state, "", address)
+    }
     dialog.current?.close()
+    if (document.activeElement === document.body) mapButton.current?.focus({ preventScroll: true })
     setPanel(null)
     engine.current?.pause(false)
     if (travel) engine.current?.visit(travel)
@@ -202,46 +286,43 @@ export function Harbor() {
 
   function steer(event: PointerEvent<HTMLDivElement>) {
     const control = event.currentTarget
-    if (!control.hasPointerCapture(event.pointerId)) return
+    if (stickPointer.current !== event.pointerId || !control.hasPointerCapture(event.pointerId)) return
     const rect = control.getBoundingClientRect()
     const horizontal = event.clientX - rect.left - rect.width / 2
     const vertical = event.clientY - rect.top - rect.height / 2
-    const radius = Math.max(rect.width * .3, Math.hypot(horizontal, vertical))
-    const vector = { x: horizontal / radius, y: vertical / radius }
-    control.style.setProperty("--horizontal", vector.x * 30 + "px")
-    control.style.setProperty("--vertical", vector.y * 30 + "px")
+    const distance = Math.hypot(horizontal, vertical)
+    const reach = rect.width * .28
+    const strength = Math.min(1, Math.max(0, (distance - 4) / (reach - 4)))
+    const vector = { x: horizontal * strength / (distance || 1), y: vertical * strength / (distance || 1) }
+    control.style.setProperty("--horizontal", vector.x * reach + "px")
+    control.style.setProperty("--vertical", vector.y * reach + "px")
     engine.current?.steer(vector)
   }
 
-  return <main className={styles.world} data-district={district} aria-label={es ? "Puerto interactivo" : "Interactive harbor"}>
+  return <main className={styles.world} data-district={district} data-still={still} aria-label={es ? "Puerto interactivo" : "Interactive harbor"}>
     <div ref={surface} className={styles.surface} aria-hidden="true" />
+    {district !== "vault" && <Weather mode={weather} still={still} />}
     <header className={styles.header}>
       <div className={styles.title}>
-        <Compass aria-hidden size={38} strokeWidth={1.25} />
-        <div>
+        <Link className={styles.exit} href="/" prefetch={false} title={es ? "Portafolio" : "Portfolio"} aria-label={es ? "Portafolio" : "Portfolio"}>
+          <ArrowLeft size={20} aria-hidden />
+        </Link>
+        <div aria-live="polite" aria-atomic="true">
           <p>Cartagena · CO</p>
-          <h1 aria-live="polite">{port && nearby === "agency" ? "La Bodeguita" : names[district]}</h1>
+          <h1 key={district}>{port && nearby === "agency" ? "La Bodeguita" : names[district]}</h1>
         </div>
       </div>
       <div className={styles.tools}>
-        <button type="button" aria-label={sound} title={sound} aria-pressed={enabled} onClick={toggle}>
-          {enabled ? <Volume2 /> : <VolumeX />}
-        </button>
-        <button type="button" aria-label={es ? "EN · Read in English" : "ES · Leer en español"} onClick={toggleLanguage}>{es ? "EN" : "ES"}</button>
-        <button type="button" aria-label={journal} title={journal} disabled={!ready} onClick={() => open("journal")}><BookOpen /></button>
-        <button type="button" aria-label={help} title={help} disabled={!ready} onClick={() => open("help")}><CircleHelp /></button>
+        <button type="button" ref={mapButton} aria-label={atlas} title={atlas + " (M)"} aria-keyshortcuts="M"
+          disabled={!ready} onClick={() => open("atlas")}><Map /><span>{es ? "Mapa" : "Map"}</span></button>
+        <button type="button" ref={journalButton} aria-label={journal} title={journal + " (J)"} aria-keyshortcuts="J"
+          disabled={!ready} onClick={() => open("journal")}><BookOpen /><span>{es ? "Diario" : "Journal"}</span></button>
+        <button type="button" aria-label={help} title={help} disabled={!ready} onClick={() => open("help")}><Settings2 /></button>
       </div>
     </header>
-    <div className={styles.shortcuts}>
-      <Link className={styles.exit} href="/" prefetch={false} aria-label={es ? "Portafolio" : "Portfolio"}><ArrowLeft size={16} /><span>{es ? "Portafolio" : "Portfolio"}</span></Link>
-      <button type="button" className={styles.light} aria-label={nightLabel} title={nightLabel} aria-pressed={night} disabled={!ready}
-        onClick={() => { engine.current?.setNight(!night); setNight(!night) }}>
-        {night ? <Sun size={19} /> : <Moon size={19} />}
-      </button>
-    </div>
     {(Object.keys(pins) as Stop[]).map(stop => (
       <button type="button" key={stop} ref={element => { if (element) markers.current[stop] = element }}
-        className={styles.pin} data-stop={stop} data-neighbor={stop === "neighbor" || undefined} data-gate={stop === "gate" || undefined}
+        className={styles.pin} data-objective={!finished && stop === mission ? true : undefined} data-stop={stop} data-neighbor={stop === "neighbor" || undefined} data-gate={stop === "gate" || undefined}
         title={labels[stop]} aria-label={labels[stop]} hidden={!ready || !(stop in districts[district].stops)}
         onClick={() => engine.current?.visit(stop)}>
         {stop === "neighbor" || stop === "talk" ? <MessageCircle size={stop === "neighbor" ? 20 : 16} aria-hidden /> :
@@ -254,18 +335,17 @@ export function Harbor() {
       {status === "loading" ? (es ? "Llegando a la bahía…" : "Arriving at the bay…") :
         <button type="button" onClick={() => location.reload()}>{es ? "Error al cargar · Reintentar" : "Load failed · Retry"}</button>}
     </div> : <>
-      <div className={styles.joystick} aria-hidden="true"
+      <div ref={joystick} className={styles.joystick} aria-hidden="true"
         onPointerDown={event => {
-          if (!event.isPrimary) return
+          if (!event.isPrimary || event.button !== 0 || stickPointer.current !== null) return
+          stickPointer.current = event.pointerId
           event.currentTarget.setPointerCapture(event.pointerId)
           steer(event)
         }}
         onPointerMove={steer}
-        onLostPointerCapture={event => {
-          event.currentTarget.style.removeProperty("--horizontal")
-          event.currentTarget.style.removeProperty("--vertical")
-          engine.current?.steer({ x: 0, y: 0 })
-        }}><span /></div>
+        onPointerUp={event => { if (event.pointerId === stickPointer.current) releaseStick() }}
+        onPointerCancel={event => { if (event.pointerId === stickPointer.current) releaseStick() }}
+        onLostPointerCapture={event => { if (event.pointerId === stickPointer.current) releaseStick() }}><span /></div>
       <div className={styles.hud}>
         <p className={styles.keys}><kbd>WASD</kbd> {es ? "Caminar" : "Walk"} <kbd>Shift</kbd> {es ? "Correr" : "Run"}</p>
         <button type="button" className={styles.action} onClick={() => finished ? open("journal") : engine.current?.visit(mission)}>
@@ -281,7 +361,7 @@ export function Harbor() {
     </>}
 
     {panel && <dialog ref={dialog} className={styles.modal} data-panel={panel} aria-labelledby="port-panel-title"
-      onCancel={event => { event.preventDefault(); close() }}>
+      onCancel={event => { event.preventDefault(); if (panel === "chapters") backToAtlas(); else close() }}>
       <div className={styles.frame}>
         <header>
           {panel === "talk" && <span className={styles.portrait} />}
@@ -290,6 +370,49 @@ export function Harbor() {
           </div>
           <button type="button" aria-label={back} title={back} onClick={() => close()}><X size={20} /></button>
         </header>
+        {panel === "atlas" && <>
+          <Atlas district={district} night={night} onVisit={next => {
+            close()
+            engine.current?.travelTo(next)
+          }} />
+          <button type="button" data-guide className={styles.guideLink} onClick={() => open("chapters")}>
+            <BookOpen aria-hidden size={22} />
+            <span><strong>{es ? "Capítulos del portafolio" : "Portfolio chapters"}</strong>
+              {es ? "Retos" : "Challenges"} {chapters.length}/{CHAPTERS.length} · {es ? "Táctica" : "Tactics"} {tactics.length}/7
+            </span>
+            <ChevronRight aria-hidden size={18} />
+          </button>
+          <fieldset className={styles.weather}>
+            <legend>{es ? "Clima al aire libre" : "Outdoor weather"}</legend>
+            {(["clear", "sunset", "rain"] as const).map(mode =>
+              <button type="button" key={mode} data-weather={mode} aria-pressed={weather === mode}
+                onClick={() => {
+                  if (mode === "sunset" && night) {
+                    engine.current?.setNight(false)
+                    setNight(false)
+                  }
+                  setWeather(mode)
+                }}>
+                {mode === "clear" ? (es ? "Despejado" : "Clear") : mode === "sunset" ? (es ? "Atardecer" : "Sunset") : (es ? "Lluvia" : "Rain")}
+              </button>
+            )}
+          </fieldset>
+          <Legends district={district} found={legends} onFind={() => {
+            setLegends(previous => previous.includes(district) ? previous : [...previous, district])
+            play("success")
+          }} />
+        </>}
+        {panel === "chapters" && <ChapterGuide
+          current={district}
+          seals={chapters} save={setChapters} tactics={tactics} saveTactics={setTactics}
+          night={night} onBack={backToAtlas} onVisit={next => {
+            close()
+            engine.current?.travelTo(next)
+          }} />}
+        {panel === "finale" && finished && <Finale won={beacon} onWin={() => {
+          setBeacon(true)
+          play("success")
+        }} />}
         {panel === "neighbor" && hasNeighbor && <Neighbor district={district} night={night} onTravel={close} onAnswer={() => play(port ? "talk" : "guitar")} />}
         {panel === "talk" && <>
           <p>{boarded ? (es ? "¡Todo listo, viajero! Desde La Bodeguita dejamos atrás las murallas y ponemos rumbo a las Islas del Rosario." : "All aboard! From La Bodeguita we’ll leave the city walls behind and head for the Rosario Islands.") :
@@ -297,33 +420,79 @@ export function Harbor() {
           <button type="button" className={styles.primary} onClick={() => close(boarded ? "gate" : "agency")}>{boarded ? labels.gate : (es ? "Caminar a la agencia" : "Walk to the agency")} <ChevronRight size={17} /></button>
         </>}
         {panel === "journal" && <>
+          <div className={styles.progress}>
+            <strong>{es ? "Misiones" : "Missions"} · {progress}</strong>
+            <span aria-hidden>{entries.map(entry => <i key={entry.stop} data-done={entry.done} />)}</span>
+          </div>
+          {finished && <button type="button" className={styles.primary} data-finale onClick={() => open("finale")}>
+            {beacon ? (es ? "Faro encendido · Conocer a Steven" : "Beacon lit · Meet Steven") : (es ? "Misión final · Encender el faro" : "Final mission · Light the beacon")}
+          </button>}
+          {!finished && <p className={styles.guide}>{es ? "Elige una misión para caminar hasta ella." : "Choose a mission to walk there."}</p>}
+          <div className={styles.entries}>
+            {entries.map(entry => <button key={entry.stop} data-mission={entry.stop} aria-current={entry === nextMission ? "step" : undefined} type="button" data-earned={entry.done} onClick={() => close(entry.stop)}>
+              <Stamp place={entry.stop} />
+              <span>
+                {entry === nextMission && <small>{es ? "Siguiente misión" : "Next mission"}</small>}
+                <strong>{entry.title}</strong>
+                {entry.name} · {entry.stop === "agency" ? names.pegasos : entry.stop in districts.getsemani.stops ? names.getsemani : entry.stop === "cartography" ? names.sanfelipe : names.vault}
+              </span>
+              {entry.done ? <Check aria-label={es ? "Completada" : "Completed"} role="img" /> : <ChevronRight aria-hidden />}
+            </button>)}
+            <button type="button" className={styles.atlasLink} onClick={() => open("atlas")}>
+              <Map size={32} aria-hidden />
+              <span>
+                <strong>{es ? "Mapa de Cartagena" : "Map of Cartagena"}</strong>
+                {es ? "Clima y leyendas" : "Weather and legends"} · {legends.length}/4
+              </span>
+              <ChevronRight aria-hidden />
+            </button>
+          </div>
+          {hasNeighbor && <button type="button" className={styles.local} onClick={() => close("neighbor")}>
+            <MessageCircle aria-hidden size={18} /> {labels.neighbor} · {port ? "Los Pegasos" : "Getsemaní"}
+          </button>}
+          {hasPostcard && <h3 className={styles.collection}>{es ? "Postales" : "Postcards"}</h3>}
           {hasPostcard && <div className={styles.postcard} data-complete={finished && !bay}>
             <small>{finished && !bay ? (es ? "San Felipe · Siete sellos" : "San Felipe · Seven stamps") : (es ? "Postal de Cartagena" : "Cartagena postcard")}</small>
             {es ? "Gracias por recorrer mi ciudad." : "Thanks for exploring my city."}
             <span>Steven Patiño</span>
           </div>}
+          {hasPostcard && <PostcardDownload castle={finished && !bay} />}
           {finished && <button type="button" className={styles.local} onClick={() => setBay(!bay)}>
             {bay ? (es ? "Ver San Felipe" : "View San Felipe") : (es ? "Ver la bahía" : "View the bay")}
           </button>}
-          <p>{progress} · {finished ? (es ? "Colección completa" : "Collection complete") : (es ? "Elige un destino para caminar hasta allí." : "Choose a destination to walk there.")}</p>
-          <div className={styles.entries}>
-            {entries.map(entry => <button key={entry.stop} data-mission={entry.stop} type="button" data-earned={entry.done} onClick={() => close(entry.stop)}>
-              <Stamp place={entry.stop} />
-              <span>
-                <strong>{entry.title}</strong>
-                {entry.name} · {entry.stop === "agency" ? names.pegasos : entry.stop in districts.getsemani.stops ? names.getsemani : names.sanfelipe}
-              </span>
-              {entry.done ? <Check aria-label={es ? "Completada" : "Completed"} role="img" /> : <ChevronRight aria-hidden />}
-            </button>)}
-          </div>
-          {hasNeighbor && <button type="button" className={styles.local} onClick={() => close("neighbor")}>
-            <MessageCircle aria-hidden size={18} /> {labels.neighbor} · {port ? "Los Pegasos" : "Getsemaní"}
-          </button>}
-          <p>{es ? "Los tres primeros sellos revelan la bahía. Reúne los siete para descubrir una segunda postal." : "The first three stamps reveal the bay. Collect all seven for a second postcard."}</p>
+          {!finished && <p className={styles.guide}>{hasPostcard
+            ? (es ? "Reúne los siete sellos para descubrir el faro y la postal del castillo." : "Earn all seven stamps to unlock the lighthouse and castle postcard.")
+            : (es ? "Completa Los Pegasos y Getsemaní para conseguir la postal de la bahía." : "Complete Los Pegasos and Getsemaní to earn the bay postcard.")}</p>}
+          <footer className={styles.journalLinks}>
+            <Link className={styles.local} href="/cv" prefetch={false}>
+              {es ? "Proyectos y CV" : "Projects and résumé"} <ChevronRight size={16} aria-hidden />
+            </Link>
+            <Link className={styles.local} href="/#contact" prefetch={false}>
+              {es ? "Contactar a Steven" : "Contact Steven"} <ChevronRight size={16} aria-hidden />
+            </Link>
+          </footer>
         </>}
         {panel === "help" && <>
-          <p>{es ? "Soy Steven Patiño. Reserva un pasadía en Los Pegasos o visita Getsemaní para reparar una fuga y proyectar en La Trinidad. Explora San Felipe y baja al archivo para encontrar cuatro misiones más." : "I’m Steven Patiño. Book a day trip at Los Pegasos or visit Getsemaní to fix a leak and run a projection at La Trinidad. Explore San Felipe and enter the archive for four more missions."}</p>
-          <p>{es ? "Toca la luna para ver Cartagena de noche. Rosa y Nico tienen otras historias al caer el sol." : "Tap the moon for a night view of Cartagena. Rosa and Nico have different stories after sunset."}</p>
+          <div className={styles.settings}>
+            <button type="button" onClick={toggleLanguage} aria-label={es ? "Idioma · English" : "Language · Español"}>
+              <Languages />{es ? "Idioma" : "Language"}<strong>{es ? "English" : "Español"}</strong>
+            </button>
+            <button type="button" aria-pressed={enabled} onClick={toggle}>
+              {enabled ? <Volume2 /> : <VolumeX />}{sound}<span />
+            </button>
+            <button type="button" aria-pressed={night} onClick={() => {
+              if (weather === "sunset") setWeather("clear")
+              engine.current?.setNight(!night)
+              setNight(!night)
+            }}>{night ? <Moon /> : <Sun />}{nightLabel}<span /></button>
+            <button type="button" aria-pressed={still} onClick={() => { engine.current?.setStill(!still); setStill(!still) }}>
+              <Pause />{es ? "Pausar animaciones ambientales" : "Pause ambient animations"}<span />
+            </button>
+          </div>
+          <h3 className={styles.collection}>{es ? "Cómo explorar" : "How to explore"}</h3>
+          <p className={styles.guide}>{es ? "Toca un destino o arrastra el control para caminar. El mapa permite viajar, cambiar el clima y descubrir leyendas." : "Tap a destination or drag the joystick to walk. Use the map to travel, change the weather and discover legends."}</p>
+          <p className={styles.guide}>{es ? "Flechas o WASD para caminar, Shift para correr y E para interactuar. M abre el mapa, J el diario y Esc cancela el recorrido." : "Use arrows or WASD to walk, Shift to run and E to interact. M opens the map, J the journal and Esc cancels a route."}</p>
+          <h3 className={styles.collection}>{names[district]}</h3>
           <div className={styles.routes}>
             {hasNeighbor && <button type="button" className={styles.primary} onClick={() => close("neighbor")}>{labels.neighbor}</button>}
             {port && <button type="button" className={styles.primary} onClick={() => close("talk")}>{captain}</button>}
@@ -331,23 +500,24 @@ export function Harbor() {
             {district === "sanfelipe" && <button type="button" className={styles.primary} onClick={() => close("archive")}>{labels.archive}</button>}
             <button type="button" className={styles.primary} onClick={() => close("gate")}>{labels.gate}</button>
           </div>
-          <button type="button" className={styles.local} aria-pressed={still}
-            onClick={() => { engine.current?.setStill(!still); setStill(!still) }}>
-            {still && <Check size={17} aria-hidden />}
-            {es ? "Pausar animaciones ambientales" : "Pause ambient animations"}
-          </button>
-          <p>{es ? "Camina con las flechas o WASD. Mantén Shift para correr. En móvil, arrastra el control circular. También puedes tocar el suelo o un destino para caminar hasta allí." : "Use the arrows or WASD to walk. Hold Shift to run. Drag the circular control on mobile, or tap the ground or a destination to walk there."}</p>
-          <p>{es ? "Pulsa E o Enter junto a un destino. Esc detiene la marcha o cierra esta ventana." : "Press E or Enter near a destination. Esc stops walking or closes this window."}</p>
         </>}
         {panel === "cartography" && <Cartography onComplete={() => earn("cartography")} />}
         {(panel === "calendar" || panel === "clinic" || panel === "privacy") && <Archive project={panel} onComplete={() => earn(panel)} />}
         {panel === "projection" && <Projection onComplete={() => { setProjected(true); play("success") }} />}
         {panel === "agency" && <Booking onComplete={() => { setBoarded(true); play("success") }} />}
         {panel === "residence" && <Residence onComplete={() => { setRepaired(true); play("success") }} />}
-        {Object.hasOwn(destinations, panel) && <MissionLink mission={panel as Mission} es={es} />}
-        {panel === "journal" && <Link className={styles.local} href="/#contact" prefetch={false}>
-          {es ? "Contactar a Steven" : "Contact Steven"} <ChevronRight size={16} aria-hidden />
-        </Link>}
+        {currentMission && <>
+          {currentMission.done && <button type="button" className={styles.continue} data-next={nextMission?.stop ?? "journal"}
+            onClick={() => nextMission ? close(nextMission.stop) : open("journal")}>
+            <Stamp place={currentMission.stop} />
+            <span><small>{progress} · {es ? "Sello obtenido" : "Stamp earned"}</small>
+              {nextMission ? (es ? "Seguir a " : "Continue to ") + nextMission.name : (es ? "Abrir diario y recompensas" : "Open journal and rewards")}
+            </span>
+            <ChevronRight aria-hidden size={18} />
+          </button>}
+          <ProjectDossier mission={currentMission.stop} />
+          <MissionLink mission={currentMission.stop} es={es} />
+        </>}
       </div>
     </dialog>}
   </main>

@@ -1,13 +1,13 @@
 "use client"
 
+import { CHAPTERS, type ChapterId } from "@/lib/harbor/chapters"
 import type { ReactNode } from "react"
 import { useLanguage } from "@/lib/language-context"
 import { cn } from "@/lib/utils"
 import s from "./chapters.module.css"
 
 /** Reading order of the journal. The hero is the index (#top). */
-export const CHAPTERS = ["work", "experience", "stack", "about", "contact"] as const
-export type ChapterId = (typeof CHAPTERS)[number]
+export { CHAPTERS, type ChapterId }
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 export const roman = (n: number) => ROMAN[n - 1] ?? String(n)

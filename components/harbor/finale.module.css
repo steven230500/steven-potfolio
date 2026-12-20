@@ -1,0 +1,68 @@
+.finale {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 500px);
+  margin-inline: auto;
+  color: #fff4dc;
+  font: 500 15px/1.45 var(--font-archivo), sans-serif;
+  text-align: left;
+}
+
+.bay {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.finale h3 {
+  font: 24px/1.2 var(--font-display), serif;
+  color: #ffda90;
+}
+
+.signal, .controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signal li {
+  padding: 5px 0;
+  text-align: center;
+  font-size: 14px;
+  background: #183c50;
+  border-bottom: 3px solid transparent;
+}
+
+.signal span {
+  display: block;
+  color: #ffda90;
+  line-height: 20px;
+}
+
+.signal [aria-current] { border-color: #ffda90; }
+.signal [data-done=true] { background: #16554f; }
+.controls { grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.controls button, .finale a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 46px;
+  background: #ffda90;
+  color: #0b2231;
+  border-bottom: 3px solid #bc7943;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.finale :is(button, a):hover { background: #fff4dc; }
+.finale :is(button, a):focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.finale p[role=status] { text-align: center; font-size: 14px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .beam { animation: ignite 480ms ease-out; }
+  @keyframes ignite { from { opacity: 0; } }
+}
