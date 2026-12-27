@@ -1,7 +1,7 @@
 .world {
-  --ink: #0b2231;
-  --gold: #ffda90;
-  --paper: #fff4dc;
+  --ink: var(--bay);
+  --gold: var(--sunlight);
+  --paper: var(--ivory);
   --edge: clamp(12px, 2.4vw, 40px);
   position: fixed;
   inset: 0;

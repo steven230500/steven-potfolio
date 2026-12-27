@@ -1,5 +1,11 @@
 # La bahía de Steven · plan de rediseño
 
+## Fase 13 · Diseño del portafolio
+
+El portafolio y el CV comparten tres estilos de acción en `app/globals.css`. Usar `data-action="primary"` para la acción principal en dorado, `outline` para descargar o desplegar y `text` para enlaces secundarios. Mantener al menos 44 px de alto y 6 px de radio. El paisaje de la portada y el juego comparten azul, marfil y dorado en ambos temas.
+
+Las secciones profesionales usan títulos sencillos, sin numeración ni navegación de capítulos. Cada proyecto muestra una captura, un resumen y su dominio. El detalle incluye operación, tecnologías y enlaces adicionales. Las misiones y los capítulos interactivos siguen disponibles en Cartagena.
+
 ## Fase 12 · Portafolio profesional
 
 La portada da acceso directo a proyectos, experiencia, contacto y descarga del CV en el idioma elegido. Cartagena queda como recorrido opcional. Las fichas muestran el trabajo y sus enlaces antes de desplegar los detalles. La vista breve sigue disponible en `/cv?modo=resumen`.

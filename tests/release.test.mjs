@@ -52,3 +52,16 @@ test("Fondos del recorrido", () => {
     assert.equal(image.readUInt32LE(4) + 8, image.length, name)
   }
 })
+
+test("Cada proyecto presenta su captura, dominio y detalles accesibles", () => {
+  const html = readFileSync(`${output}/index.html`, "utf8")
+  const work = html.slice(html.indexOf('id="work"'), html.indexOf('id="experience"'))
+  const rows = work.match(/<article\b[\s\S]*?<\/article>/g) ?? []
+  assert.equal(rows.length, 7)
+  for (const row of rows) {
+    assert.match(row, /<img\b[^>]*screenshot/)
+    assert.match(row, /<a href="https:\/\//)
+    const panel = row.match(/aria-controls="([^"]+)"/)?.[1]
+    assert.ok(panel && work.includes(`id="${panel}"`))
+  }
+})

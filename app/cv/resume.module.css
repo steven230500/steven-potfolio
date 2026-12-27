@@ -6,15 +6,12 @@
   overflow-wrap: anywhere;
   font: 16px/1.5 var(--font-archivo), sans-serif;
 }
-.cv nav, .cv header div, .cv a, .cv button { display: flex; align-items: center; gap: 6px; }
+.cv nav, .cv header div, .cv a:not([data-action]) { display: flex; align-items: center; gap: 6px; }
 .cv nav, .cv header div { flex-wrap: wrap; }
-.cv a, .cv button { color: var(--accent); min-height: 44px; cursor: pointer; font-weight: 650; }
-.cv a { text-decoration: underline; text-underline-offset: 4px; }
+.cv a:not([data-action]) { color: var(--accent); min-height: 44px; cursor: pointer; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
 .cv svg { flex: none; }
-.cv button { padding-inline: 12px; border-radius: 5px; background: var(--accent-soft); }
-.cv .pdf { justify-content: center; background: var(--accent); color: var(--accent-ink); border-radius: 5px; padding-inline: 10px; text-decoration: none; }
 .cv .facts { color: var(--text-2); font-size: .9em; }
-.cv header { border-top: 3px double var(--gold); padding-top: clamp(24px, 5vw, 60px); margin-top: 12px; }
+.cv header { border-top: 1px solid var(--line); padding-top: clamp(24px, 5vw, 60px); margin-top: 12px; }
 .cv header div { column-gap: 20px; margin-top: 12px; }
 .cv h1, .cv h2 { font-family: var(--font-display); line-height: 1.1; }
 .cv h1 { font-size: clamp(38px, 7vw, 76px); margin: 8px 0 14px; letter-spacing: -.035em; }
@@ -55,13 +52,7 @@
   .cv section + section { break-before: page; }
 }
 
-.cv .mode {
-  margin-left: auto;
-  padding-inline: 12px;
-  border: 1px solid currentColor;
-  border-radius: 5px;
-  text-decoration: none;
-}
+.cv .mode { margin-left: auto; }
 .overview {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -76,7 +67,7 @@
 .references { display: flex; flex-wrap: wrap; column-gap: 16px; font-size: .875rem; }
 .skills { grid-column: 1 / -1; }
 .skills p { padding-block: 6px; border-top: 1px solid var(--line); }
-.cv .mode:hover, .overview summary:hover { background: var(--accent-soft); }
+.overview summary:hover { background: var(--accent-soft); }
 @media screen {
   .cv[data-summary=true] > section { display: none; }
   .cv[data-summary=true] header { padding-top: 16px; }

@@ -78,12 +78,12 @@ function ResumeView({ summary }: { summary: boolean }) {
     <main className={styles.cv} data-summary={summary} lang={language}>
       <nav aria-label={es ? "Opciones del CV" : "Résumé options"}>
         <Link href="/"><ArrowLeft aria-hidden size={16} />{es ? "Portafolio" : "Portfolio"}</Link>
-        <Link className={styles.mode} href={summary ? "/cv" : "/cv?modo=resumen"}>
+        <Link className={styles.mode} data-action="outline" href={summary ? "/cv" : "/cv?modo=resumen"}>
           {summary ? (es ? "CV completo" : "Full CV") : (es ? "Modo reclutador" : "Recruiter view")}
         </Link>
-        <button type="button" onClick={toggleLanguage} aria-label={es ? "Read in English" : "Leer en español"}>{es ? "EN" : "ES"}</button>
-        <a className={styles.pdf} href={`/steven-patino-${language}.pdf`} download>
-          <Download size={16} aria-hidden />{es ? "Descargar PDF" : "Download PDF"}
+        <button type="button" data-action="outline" onClick={toggleLanguage} aria-label={es ? "Read in English" : "Leer en español"}>{es ? "EN" : "ES"}</button>
+        <a data-action="outline" href={`/steven-patino-${language}.pdf`} download>
+          <Download size={16} aria-hidden />{es ? "Descargar CV" : "Download CV"}
         </a>
       </nav>
       <header>

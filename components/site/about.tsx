@@ -1,8 +1,7 @@
 "use client"
 
 import { useLanguage } from "@/lib/language-context"
-import { cn } from "@/lib/utils"
-import { Crest, Section } from "./section"
+import { Section } from "./section"
 import c from "./chapters.module.css"
 
 export function About() {
@@ -17,24 +16,21 @@ export function About() {
 
   return (
     <Section id="about" title={t.about.title}>
-      <div className="flex flex-col gap-12 lg:flex-row lg:gap-16">
-        <div className="max-w-[var(--measure)] space-y-5 lg:order-2 lg:ml-auto">
-          <p className={cn(c.dropcap, c.serif, "text-[1.25rem] leading-relaxed text-text text-pretty")}>{t.about.p1}</p>
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr] lg:gap-16">
+        <div className="max-w-[68ch] space-y-3 text-text-2">
+          <p className="text-text">{t.about.p1}</p>
           <p className="text-text-2 text-pretty">{t.about.p2}</p>
           <p className="text-text-2 text-pretty">{t.about.p3}</p>
         </div>
 
-        <dl className={cn(c.ledger, "flex flex-col gap-4 lg:order-1 lg:w-64 lg:shrink-0")}>
+        <dl className={c.facts}>
           {facts.map(([label, value]) => (
-            <div key={label} className={c.ledgerRow}>
+            <div key={label}>
               <dt className="text-small text-text-3">{label}</dt>
               <dd className="mt-0.5 text-small font-semibold text-text">{value}</dd>
             </div>
           ))}
         </dl>
-      </div>
-      <div className="mt-12 flex justify-center">
-        <Crest />
       </div>
     </Section>
   )

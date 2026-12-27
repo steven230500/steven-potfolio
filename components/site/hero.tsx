@@ -131,9 +131,9 @@ export function Hero() {
           ? "Soy ingeniero de sistemas con 8 años de experiencia. Desarrollo aplicaciones móviles y web, y gestiono la infraestructura que las mantiene en línea."
           : "I’m a systems engineer with 8 years of experience. I build mobile and web apps and manage the infrastructure that keeps them running."}</p>
         <div className={styles.actions}>
-          <a href="#work">{es ? "Ver proyectos" : "View projects"}<ArrowDown size={17} aria-hidden /></a>
-          <a href={`/steven-patino-${language}.pdf`} download><Download size={17} aria-hidden />{es ? "Descargar CV" : "Download CV"}</a>
-          <a href="#contact">{es ? "Contactarme" : "Contact me"}<ArrowUpRight size={17} aria-hidden /></a>
+          <a data-action="primary" href="#work">{es ? "Ver proyectos" : "View projects"}<ArrowDown size={17} aria-hidden /></a>
+          <a href={`/steven-patino-${language}.pdf`} download data-action="outline"><Download size={17} aria-hidden />{es ? "Descargar CV" : "Download CV"}</a>
+          <a data-action="text" href="#contact">{es ? "Contactarme" : "Contact me"}<ArrowUpRight size={17} aria-hidden /></a>
         </div>
       </div>
       <Link href="/puerto" prefetch={false} className={styles.quest}>
