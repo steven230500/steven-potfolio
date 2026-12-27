@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
 import { CHAPTERS, type ChapterId } from "@/lib/harbor/chapters"
@@ -42,6 +42,13 @@ const destinations = {
   cartography: "what-to-do-cartagena", calendar: "casa-vida", clinic: "reformar-ips", privacy: "grupo-la-fe",
 }
 type Mission = keyof typeof destinations
+
+function Extras({ name, title, children }: { name: string; title: string; children: ReactNode }) {
+  return <details className={styles.extras} data-section={name}>
+    <summary>{title}<ChevronRight size={18} aria-hidden /></summary>
+    {children}
+  </details>
+}
 
 function MissionLink({ mission, es }: { mission: Mission; es: boolean }) {
   const [copied, setCopied] = useState(false)
@@ -130,6 +137,9 @@ export function Harbor() {
       : "gate")
   const currentMission = entries.find(entry => entry.stop === panel)
   const nextMission = objective ?? entries.find(entry => !entry.done)
+  const missionList = nextMission ? [nextMission, ...entries.filter(entry => entry !== nextMission)] : entries
+  const missions = es ? "Misiones" : "Missions"
+  const settings = es ? "Ajustes" : "Settings"
   const atlas = es ? "Mapa de Cartagena" : "Map of Cartagena"
   const journal = es ? "Diario de viaje" : "Travel journal"
   const progress = `${completed}/${entries.length}`
@@ -153,8 +163,8 @@ export function Harbor() {
     privacy: [names.vault, "Grupo La Fe"],
     neighbor: [port ? (es ? "Vendedora de frutas" : "Fruit vendor") : (es ? "Músico de Getsemaní" : "Getsemaní musician"), neighborName],
     talk: [es ? "Capitán del puerto" : "Harbor master", "Tomás"],
-    help: ["Cartagena", help],
-    journal: ["Cartagena", journal],
+    help: ["Cartagena", settings],
+    journal: [journal, missions],
     projection: ["Getsemaní · La Trinidad", "Introduce"],
     residence: ["Getsemaní · Casa Añil", "iHabitar"],
     agency: [es ? "Agencia de pasadías" : "Day trip agency", "Reserday"],
@@ -347,13 +357,13 @@ export function Harbor() {
           <h1 key={district}>{port && nearby === "agency" ? "La Bodeguita" : names[district]}</h1>
         </div>
       </div>
-      <div className={styles.tools}>
+      <nav className={styles.tools} aria-label={es ? "Exploración" : "Exploration"}>
         <button type="button" ref={mapButton} aria-label={atlas} title={atlas + " (M)"} aria-keyshortcuts="M"
           disabled={!ready} onClick={() => open("atlas")}>{discoveries.length === buildings.length ? <Compass aria-hidden /> : <Map aria-hidden />}<span>{es ? "Mapa" : "Map"}</span></button>
-        <button type="button" ref={journalButton} aria-label={journal} title={journal + " (J)"} aria-keyshortcuts="J"
-          disabled={!ready} onClick={() => open("journal")}><BookOpen /><span>{es ? "Diario" : "Journal"}</span></button>
-        <button type="button" aria-label={help} title={help} disabled={!ready} onClick={() => open("help")}><Settings2 /></button>
-      </div>
+        <button type="button" ref={journalButton} aria-label={missions} title={missions + " (J)"} aria-keyshortcuts="J"
+          disabled={!ready} onClick={() => open("journal")}><BookOpen aria-hidden /><span>{missions}</span></button>
+        <button type="button" aria-label={help} title={help} disabled={!ready} onClick={() => open("help")}><Settings2 aria-hidden /><span>{settings}</span></button>
+      </nav>
     </header>
     {(Object.keys(pins) as Stop[]).map(stop => (
       <button type="button" key={stop} ref={element => { if (element) markers.current[stop] = element }}
@@ -393,8 +403,8 @@ export function Harbor() {
         </button> : <button type="button" className={styles.action} onClick={() => finished ? open("journal") : engine.current?.visit(mission)}>
           {finished ? <Check /> : mission === "gate" ? <Compass /> : mission === "talk" ? <MessageCircle /> : <DoorOpen />}
           <span aria-live="polite">
-            <small>{progress} · {finished ? (es ? "Postal obtenida" : "Postcard earned") : objective?.title ?? (es ? "Misiones" : "Missions")}</small>
-            {finished ? journal : labels[mission]}
+            <small>{progress} · {finished ? (es ? "Postal obtenida" : "Postcard earned") : objective?.title ?? missions}</small>
+            {finished ? missions : labels[mission]}
           </span>
           <ChevronRight size={18} />
         </button>}
@@ -432,25 +442,29 @@ export function Harbor() {
             </span>
             <ChevronRight aria-hidden size={18} />
           </button>
-          <fieldset className={styles.weather}>
-            <legend>{es ? "Clima al aire libre" : "Outdoor weather"}</legend>
-            {(["clear", "sunset", "rain"] as const).map(mode =>
-              <button type="button" key={mode} data-weather={mode} aria-pressed={weather === mode}
-                onClick={() => {
-                  if (mode === "sunset" && night) {
-                    engine.current?.setNight(false)
-                    setNight(false)
-                  }
-                  setWeather(mode)
-                }}>
-                {mode === "clear" ? (es ? "Despejado" : "Clear") : mode === "sunset" ? (es ? "Atardecer" : "Sunset") : (es ? "Lluvia" : "Rain")}
-              </button>
-            )}
-          </fieldset>
-          <Legends district={district} found={legends} onFind={() => {
-            setLegends(previous => previous.includes(district) ? previous : [...previous, district])
-            play("success")
-          }} />
+          <Extras name="weather" title={es ? "Clima" : "Weather"}>
+            <fieldset className={styles.weather}>
+              <legend>{es ? "Clima al aire libre" : "Outdoor weather"}</legend>
+              {(["clear", "sunset", "rain"] as const).map(mode =>
+                <button type="button" key={mode} data-weather={mode} aria-pressed={weather === mode}
+                  onClick={() => {
+                    if (mode === "sunset" && night) {
+                      engine.current?.setNight(false)
+                      setNight(false)
+                    }
+                    setWeather(mode)
+                  }}>
+                  {mode === "clear" ? (es ? "Despejado" : "Clear") : mode === "sunset" ? (es ? "Atardecer" : "Sunset") : (es ? "Lluvia" : "Rain")}
+                </button>
+              )}
+            </fieldset>
+          </Extras>
+          <Extras name="legends" title={(es ? "Leyendas" : "Legends") + " · " + legends.length + "/4"}>
+            <Legends district={district} found={legends} onFind={() => {
+              setLegends(previous => previous.includes(district) ? previous : [...previous, district])
+              play("success")
+            }} />
+          </Extras>
         </>}
         {panel === "chapters" && <ChapterGuide
           current={district}
@@ -471,21 +485,15 @@ export function Harbor() {
         </>}
         {panel === "journal" && <>
           <div className={styles.progress}>
-            <strong>{es ? "Misiones" : "Missions"} · {progress}</strong>
+            <strong>{es ? "Sellos" : "Stamps"} · {progress}</strong>
             <span aria-hidden>{entries.map(entry => <i key={entry.stop} data-done={entry.done} />)}</span>
           </div>
           {finished && <button type="button" className={styles.primary} data-finale onClick={() => open("finale")}>
             {beacon ? (es ? "Faro encendido · Conocer a Steven" : "Beacon lit · Meet Steven") : (es ? "Misión final · Encender el faro" : "Final mission · Light the beacon")}
           </button>}
-          <button type="button" className={styles.cameraLink} aria-keyshortcuts="C" data-camera onClick={() => open("camera")}>
-            <Camera size={20} aria-hidden />
-            {es ? "Fotografiar la escena" : "Photograph the scene"}
-            <ChevronRight size={16} aria-hidden />
-          </button>
-          <Honors discoveries={discoveries} completed={completed} legends={legends.length} beacon={beacon} visit={close} />
           {!finished && <p className={styles.guide}>{es ? "Elige una misión para caminar hasta ella." : "Choose a mission to walk there."}</p>}
           <div className={styles.entries}>
-            {entries.map(entry => <button key={entry.stop} data-mission={entry.stop} aria-current={entry === nextMission ? "step" : undefined} type="button" data-earned={entry.done} onClick={() => close(entry.stop)}>
+            {missionList.map(entry => <button key={entry.stop} data-mission={entry.stop} aria-current={entry === nextMission ? "step" : undefined} type="button" data-earned={entry.done} onClick={() => close(entry.stop)}>
               <Stamp place={entry.stop} />
               <span>
                 {entry === nextMission && <small>{es ? "Siguiente misión" : "Next mission"}</small>}
@@ -494,42 +502,55 @@ export function Harbor() {
               </span>
               {entry.done ? <Check aria-label={es ? "Completada" : "Completed"} role="img" /> : <ChevronRight aria-hidden />}
             </button>)}
-            <button type="button" className={styles.atlasLink} onClick={() => open("atlas")}>
-              <Map size={32} aria-hidden />
-              <span>
-                <strong>{es ? "Mapa de Cartagena" : "Map of Cartagena"}</strong>
-                {es ? "Clima y leyendas" : "Weather and legends"} · {legends.length}/4
-              </span>
-              <ChevronRight aria-hidden />
-            </button>
           </div>
-          {hasNeighbor && <button type="button" className={styles.local} onClick={() => close("neighbor")}>
-            <MessageCircle aria-hidden size={18} /> {labels.neighbor} · {port ? "Los Pegasos" : "Getsemaní"}
-          </button>}
-          {hasPostcard && <h3 className={styles.collection}>{es ? "Postales" : "Postcards"}</h3>}
-          {hasPostcard && <div className={styles.postcard} data-complete={finished && !bay}>
-            <small>{finished && !bay ? (es ? "San Felipe · Siete sellos" : "San Felipe · Seven stamps") : (es ? "Postal de Cartagena" : "Cartagena postcard")}</small>
-            {es ? "Gracias por recorrer mi ciudad." : "Thanks for exploring my city."}
-            <span>Steven Patiño</span>
-          </div>}
-          {hasPostcard && <PostcardDownload castle={finished && !bay} />}
-          {finished && <button type="button" className={styles.local} onClick={() => setBay(!bay)}>
-            {bay ? (es ? "Ver San Felipe" : "View San Felipe") : (es ? "Ver la bahía" : "View the bay")}
-          </button>}
-          {!finished && <p className={styles.guide}>{hasPostcard
-            ? (es ? "Reúne los siete sellos para descubrir el faro y la postal del castillo." : "Earn all seven stamps to unlock the lighthouse and castle postcard.")
-            : (es ? "Completa Los Pegasos y Getsemaní para conseguir la postal de la bahía." : "Complete Los Pegasos and Getsemaní to earn the bay postcard.")}</p>}
-          <footer className={styles.journalLinks}>
-            <Link className={styles.local} href="/cv?modo=resumen" prefetch={false}>
-              {es ? "Para reclutadores" : "For recruiters"} <ChevronRight size={16} aria-hidden />
-            </Link>
-            <Link className={styles.local} href="/cv" prefetch={false}>
-              {es ? "Proyectos y CV" : "Projects and résumé"} <ChevronRight size={16} aria-hidden />
-            </Link>
-            <Link className={styles.local} href="/#contact" prefetch={false}>
-              {es ? "Contactar a Steven" : "Contact Steven"} <ChevronRight size={16} aria-hidden />
-            </Link>
-          </footer>
+          <Extras name="photos" title={es ? "Cámara y postales" : "Camera and postcards"}>
+            <button type="button" className={styles.cameraLink} aria-keyshortcuts="C" data-camera onClick={() => open("camera")}>
+              <Camera size={20} aria-hidden />
+              {es ? "Fotografiar la escena" : "Photograph the scene"}
+              <ChevronRight size={16} aria-hidden />
+            </button>
+            {hasPostcard && <div className={styles.postcard} data-complete={finished && !bay}>
+              <small>{finished && !bay ? (es ? "San Felipe · Siete sellos" : "San Felipe · Seven stamps") : (es ? "Postal de Cartagena" : "Cartagena postcard")}</small>
+              {es ? "Gracias por recorrer mi ciudad." : "Thanks for exploring my city."}
+              <span>Steven Patiño</span>
+            </div>}
+            {hasPostcard && <PostcardDownload castle={finished && !bay} />}
+            {finished && <button type="button" className={styles.local} onClick={() => setBay(!bay)}>
+              {bay ? (es ? "Ver San Felipe" : "View San Felipe") : (es ? "Ver la bahía" : "View the bay")}
+            </button>}
+            {!finished && <p className={styles.guide}>{hasPostcard
+              ? (es ? "Reúne los siete sellos para descubrir el faro y la postal del castillo." : "Earn all seven stamps to unlock the lighthouse and castle postcard.")
+              : (es ? "Completa Los Pegasos y Getsemaní para conseguir la postal de la bahía." : "Complete Los Pegasos and Getsemaní to earn the bay postcard.")}</p>}
+          </Extras>
+          <Honors discoveries={discoveries} completed={completed} legends={legends.length} beacon={beacon} visit={close} />
+          <Extras name="explore" title={es ? "Explorar Cartagena" : "Explore Cartagena"}>
+            <div className={styles.entries}>
+              <button type="button" className={styles.atlasLink} onClick={() => open("atlas")}>
+                <Map size={32} aria-hidden />
+                <span>
+                  <strong>{es ? "Mapa de Cartagena" : "Map of Cartagena"}</strong>
+                  {es ? "Clima y leyendas" : "Weather and legends"} · {legends.length}/4
+                </span>
+                <ChevronRight aria-hidden />
+              </button>
+            </div>
+            {hasNeighbor && <button type="button" className={styles.local} onClick={() => close("neighbor")}>
+              <MessageCircle aria-hidden size={18} /> {labels.neighbor} · {port ? "Los Pegasos" : "Getsemaní"}
+            </button>}
+          </Extras>
+          <Extras name="portfolio" title={es ? "Portafolio y contacto" : "Portfolio and contact"}>
+            <footer className={styles.journalLinks}>
+              <Link className={styles.local} href="/cv?modo=resumen" prefetch={false}>
+                {es ? "Para reclutadores" : "For recruiters"} <ChevronRight size={16} aria-hidden />
+              </Link>
+              <Link className={styles.local} href="/cv" prefetch={false}>
+                {es ? "Proyectos y CV" : "Projects and résumé"} <ChevronRight size={16} aria-hidden />
+              </Link>
+              <Link className={styles.local} href="/#contact" prefetch={false}>
+                {es ? "Contactar a Steven" : "Contact Steven"} <ChevronRight size={16} aria-hidden />
+              </Link>
+            </footer>
+          </Extras>
         </>}
         {panel === "help" && <>
           <div className={styles.settings}>
@@ -548,20 +569,22 @@ export function Harbor() {
               <Pause />{es ? "Pausar animaciones ambientales" : "Pause ambient animations"}<span />
             </button>
           </div>
-          <button type="button" className={styles.local} onClick={() => open("arrival")}>
-            {es ? "Ver la llegada en barco" : "Watch the arrival by boat"}
-          </button>
-          <h3 className={styles.collection}>{es ? "Cómo explorar" : "How to explore"}</h3>
-          <p className={styles.guide}>{es ? "Toca un destino o arrastra el control para caminar. El mapa permite viajar, cambiar el clima y descubrir leyendas." : "Tap a destination or drag the joystick to walk. Use the map to travel, change the weather and discover legends."}</p>
-          <p className={styles.guide}>{es ? "Flechas o WASD para caminar, Shift para correr y E para interactuar. M abre el mapa, J el diario, C la cámara y Esc cancela el recorrido." : "Use arrows or WASD to walk, Shift to run and E to interact. M opens the map, J the journal, C the camera and Esc cancels a route."}</p>
-          <h3 className={styles.collection}>{names[district]}</h3>
-          <div className={styles.routes}>
-            {hasNeighbor && <button type="button" className={styles.primary} onClick={() => close("neighbor")}>{labels.neighbor}</button>}
-            {port && <button type="button" className={styles.primary} onClick={() => close("talk")}>{captain}</button>}
-            {localEntries.map(entry => <button key={entry.stop} type="button" className={styles.primary} onClick={() => close(entry.stop)}>{entry.done && <Check size={17} aria-hidden />}{labels[entry.stop]}</button>)}
-            {district === "sanfelipe" && <button type="button" className={styles.primary} onClick={() => close("archive")}>{labels.archive}</button>}
-            <button type="button" className={styles.primary} onClick={() => close("gate")}>{labels.gate}</button>
-          </div>
+          <Extras name="controls" title={es ? "Cómo explorar y atajos" : "How to explore and shortcuts"}>
+            <p className={styles.guide}>{es ? "Toca un destino o arrastra el control para caminar. El mapa permite viajar, cambiar el clima y descubrir leyendas." : "Tap a destination or drag the joystick to walk. Use the map to travel, change the weather and discover legends."}</p>
+            <p className={styles.guide}>{es ? "Flechas o WASD para caminar, Shift para correr y E para interactuar. M abre el mapa, J las misiones, C la cámara y Esc cancela el recorrido." : "Use arrows or WASD to walk, Shift to run and E to interact. M opens the map, J missions, C the camera and Esc cancels a route."}</p>
+            <button type="button" className={styles.local} onClick={() => open("arrival")}>
+              {es ? "Ver la llegada en barco" : "Watch the arrival by boat"}
+            </button>
+          </Extras>
+          <Extras name="routes" title={(es ? "Destinos en " : "Places in ") + names[district]}>
+            <div className={styles.routes}>
+              {hasNeighbor && <button type="button" className={styles.primary} onClick={() => close("neighbor")}>{labels.neighbor}</button>}
+              {port && <button type="button" className={styles.primary} onClick={() => close("talk")}>{captain}</button>}
+              {localEntries.map(entry => <button key={entry.stop} type="button" className={styles.primary} onClick={() => close(entry.stop)}>{entry.done && <Check size={17} aria-hidden />}{labels[entry.stop]}</button>)}
+              {district === "sanfelipe" && <button type="button" className={styles.primary} onClick={() => close("archive")}>{labels.archive}</button>}
+              <button type="button" className={styles.primary} onClick={() => close("gate")}>{labels.gate}</button>
+            </div>
+          </Extras>
         </>}
         {panel === "cartography" && <Cartography onComplete={() => earn("cartography")} />}
         {(panel === "calendar" || panel === "clinic" || panel === "privacy") && <Archive project={panel} onComplete={() => earn(panel)} />}

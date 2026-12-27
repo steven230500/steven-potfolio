@@ -65,3 +65,15 @@ test("Cada proyecto presenta su captura, dominio y detalles accesibles", () => {
     assert.ok(panel && work.includes(`id="${panel}"`))
   }
 })
+
+test("Perfil, trayectoria y acceso a la versión completa", () => {
+  const html = readFileSync(`${output}/index.html`, "utf8")
+  const profile = html.slice(html.indexOf('id="about"'), html.indexOf('id="contact"'))
+  assert.ok(profile.includes('id="stack"'))
+  assert.ok(profile.includes('href="/cv"'))
+  assert.ok(html.includes('aria-controls="experience-jobs"'))
+  assert.ok(html.includes('id="experience-jobs"'))
+  assert.ok(html.includes('TulBox'))
+  assert.ok(!html.includes("form.casavidactg.com"))
+  assert.ok(!html.includes('/puerto?mapa=1'))
+})

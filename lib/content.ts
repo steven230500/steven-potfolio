@@ -42,8 +42,8 @@ export const projects: Project[] = [
       es: "Desarrollo la plataforma web de iHabitar e integré un asistente que responde preguntas de residentes y personal con información del centro de ayuda. El servicio también cuenta con dos aplicaciones móviles.",
     },
     operated: {
-      en: "Built and run by Innovafour. Images go to GHCR and deploy over Tailscale to our droplet: main to production, develop to the dev environment. Two apps on both stores.",
-      es: "Construido y operado por Innovafour. Las imágenes van a GHCR y se despliegan por Tailscale a nuestro droplet: main a producción, develop a desarrollo. Dos apps en ambas tiendas.",
+      en: "Innovafour runs the platform. Residents and staff each have a dedicated app on iOS and Android.",
+      es: "Innovafour opera la plataforma. Los residentes y el personal tienen aplicaciones independientes para iOS y Android.",
     },
     stack: ["Next.js", "Astro", "Flutter", "Go", "PostgreSQL", "Redis", "RabbitMQ"],
     links: [{ label: { en: "Guest access", es: "Acceso de invitados" }, url: "https://guest.ihabitar.com/" }],
@@ -73,8 +73,8 @@ export const projects: Project[] = [
       es: "Agencias, promotores y operadores venden pasadías a las islas de Cartagena. Cada reserva genera un enlace de pago y un código QR para el embarque.",
     },
     operated: {
-      en: "Public test environment while production launches. Go API behind KrakenD, Flutter app and admin, Wompi payments, deployed to the Innovafour droplet.",
-      es: "Entorno de pruebas público mientras sale producción. API en Go detrás de KrakenD, app y admin en Flutter, pagos con Wompi, desplegado en el droplet de Innovafour.",
+      en: "The public beta uses a Go API, Flutter for the app and admin panel, and Wompi for payments.",
+      es: "La beta pública integra una API en Go, la aplicación y el panel de administración en Flutter y pagos con Wompi.",
     },
     stack: ["Next.js", "Go", "Flutter", "PostgreSQL"],
   },
@@ -89,8 +89,8 @@ export const projects: Project[] = [
       es: "App de escritorio para proyectar letras, versículos, avisos y videos en la pantalla de la iglesia desde una sola ventana, para Mac y Windows.",
     },
     operated: {
-      en: "Releases published on GitHub. The website and the Go API run on a droplet.",
-      es: "Las versiones se publican en GitHub. La web y la API en Go corren en un droplet.",
+      en: "The desktop app is distributed through GitHub. A Go API supports the website.",
+      es: "La aplicación de escritorio se distribuye a través de GitHub. La web utiliza una API en Go.",
     },
     stack: ["Flutter", "Go", "PostgreSQL", "Docker"],
   },
@@ -106,11 +106,10 @@ export const projects: Project[] = [
       es: "Sitio público más un panel de administración con roles reales (admin, pastor, servidor), calendario de citas y un constructor de formularios dinámicos aparte.",
     },
     operated: {
-      en: "Both apps share one Postgres 16 on a single droplet, behind the shared Caddy, deployed with GitHub Actions and Docker Compose.",
-      es: "Ambas apps comparten un Postgres 16 en un solo droplet, detrás del Caddy compartido, con despliegue por GitHub Actions y Docker Compose.",
+      en: "The public website and the form builder share a PostgreSQL database and are deployed with Docker Compose.",
+      es: "El sitio público y el constructor de formularios comparten una base de datos PostgreSQL y se despliegan con Docker Compose.",
     },
     stack: ["Next.js", "Drizzle", "PostgreSQL", "Resend", "Docker"],
-    links: [{ label: { en: "Form builder", es: "Constructor de formularios" }, url: "https://form.casavidactg.com/" }],
   },
   {
     name: "Reformar IPS",
@@ -140,8 +139,8 @@ export const projects: Project[] = [
       es: "Guía interactiva de Cartagena de Indias: eventos, comercios, rutas turísticas e historia, con mapa e instalable como PWA.",
     },
     operated: {
-      en: "Front end and Go API deployed to my droplet with GHCR and GitHub Actions.",
-      es: "Frontend y API en Go desplegados en mi droplet con GHCR y GitHub Actions.",
+      en: "I deploy the web app and its Go API using GitHub Actions.",
+      es: "Automatizo el despliegue de la web y de su API en Go con GitHub Actions.",
     },
     stack: ["Next.js", "Go", "PostgreSQL", "PWA"],
   },
@@ -236,11 +235,11 @@ export const jobs: Job[] = [
     start: "2022",
     end: "2023",
     summary: {
-      en: "Shipped new modules for the TUL Backoffice app in Flutter and BLoC. Typed error handling with Dartz; Firebase and Sentry for analytics and crash tracking.",
-      es: "Entregué módulos nuevos para la app TUL Backoffice en Flutter y BLoC. Manejo de errores tipado con Dartz; Firebase y Sentry para analítica y seguimiento de fallos.",
+      en: "I built new modules for TUL Backoffice (now TulBox) in Flutter and BLoC. I used Dartz for error handling and Firebase and Sentry for monitoring.",
+      es: "Desarrollé módulos de TUL Backoffice (hoy TulBox) con Flutter y BLoC. Usé Dartz para gestionar errores y Firebase y Sentry para el seguimiento de fallos.",
     },
     stack: ["Flutter", "BLoC", "Firebase", "Sentry"],
-    links: [{ name: "TUL Backoffice", url: "https://play.google.com/store/apps/details?id=co.com.tul.backoffice&hl=es_CO" }],
+    links: [{ name: "TulBox", url: "https://play.google.com/store/apps/details?id=co.com.tul.backoffice&hl=es_CO" }],
   },
   {
     role: "Full Stack Developer",

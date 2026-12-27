@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { FileText } from "lucide-react"
 import { contact } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
 import { cn } from "@/lib/utils"
@@ -29,7 +28,6 @@ export function Contact() {
   }
 
   const channels = [
-    { href: "/cv", label: language === "es" ? "CV en línea" : "Online résumé", Icon: FileText },
     { href: contact.phoneHref, label: `${t.contact.call} ${contact.phoneDisplay}`, Icon: Phone },
     { href: contact.github, label: "GitHub", Icon: GithubLogo, external: true },
     { href: contact.linkedin, label: "LinkedIn", Icon: LinkedinLogo, external: true },
@@ -72,14 +70,9 @@ export function Contact() {
         {language === "es" ? "Selecciona el correo para copiarlo manualmente." : "Select the email address to copy it manually."}
       </p>}
 
-      <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
-        <li>
-          <a href={`/steven-patino-${language}.pdf`} download data-action="outline">
-            <FileText size={17} aria-hidden />{language === "es" ? "Descargar CV" : "Download CV"}
-          </a>
-        </li>
+      <ul className="mt-4 grid grid-cols-2 items-center gap-x-4 sm:flex sm:flex-wrap sm:gap-x-6">
         {channels.map(({ href, label, Icon, external }) => (
-          <li key={href}>
+          <li key={href} className="first:col-span-2">
             <a
               href={href}
               target={external ? "_blank" : undefined}
@@ -95,7 +88,7 @@ export function Contact() {
 
       <footer className="mt-6 flex flex-col gap-2 border-t border-line pt-4 text-meta text-text-3 sm:flex-row sm:items-center sm:justify-between">
         <p>
-          © {new Date().getFullYear()} Steven Patiño Urquijo. {t.footer.built}
+          © {new Date().getFullYear()} Steven Patiño Urquijo
         </p>
         <a href="#top" className="inline-flex min-h-11 items-center gap-1.5 text-text-2 hover:text-text">
           <ArrowUp size={14} />

@@ -45,9 +45,7 @@ export const translations = {
     },
     about: {
       title: "About",
-      p1: "I'm a systems engineer from Cartagena, Colombia. I started in 2018 building web and mobile work for an agency, and since then I've worked for product teams in health, logistics, retail and real estate.",
-      p2: "Today most of my work is end to end: I design the app, write the backend, set up the server and the pipeline, and stay on call when something breaks. Small businesses get the same infrastructure discipline a product team would.",
-      p3: "On the side I'm a partner at Innovafour, a software company where we build iHabitar, Reserday and IForevents. I co-founded iHabitar and build its web platform and assistant.",
+      p1: "I’ve worked on mobile and web products since 2018. I enjoy taking an idea from the first design through launch and keeping it running. I’m a partner at Innovafour and co-founded iHabitar, where I develop the web platform and its assistant.",
       facts: {
         based: "Based in",
         basedValue: "Cartagena, Colombia (UTC−5)",
@@ -118,9 +116,7 @@ export const translations = {
     },
     about: {
       title: "Sobre mí",
-      p1: "Soy ingeniero de sistemas de Cartagena, Colombia. Empecé en 2018 haciendo web y móvil para una agencia, y desde entonces he trabajado con equipos de producto en salud, logística, comercio y bienes raíces.",
-      p2: "Hoy la mayor parte de mi trabajo es de punta a punta: diseño la app, escribo el backend, monto el servidor y el pipeline, y respondo cuando algo se cae. Los negocios pequeños reciben la misma disciplina de infraestructura que tendría un equipo de producto.",
-      p3: "En paralelo soy socio de Innovafour, una empresa de software donde construimos iHabitar, Reserday e IForevents. Soy cofundador de iHabitar y construyo su plataforma web y el asistente.",
+      p1: "Desde 2018 desarrollo productos móviles y web. Me gusta participar desde el primer diseño hasta el lanzamiento y encargarme de que todo siga funcionando. Soy socio de Innovafour y cofundador de iHabitar, donde desarrollo la plataforma web y su asistente.",
       facts: {
         based: "Vivo en",
         basedValue: "Cartagena, Colombia (UTC−5)",

@@ -2,7 +2,6 @@
 
 import { stackLines } from "@/lib/content"
 import { useLanguage } from "@/lib/language-context"
-import { Section } from "./section"
 import c from "./chapters.module.css"
 
 export function Stack() {
@@ -12,7 +11,8 @@ export function Stack() {
     : ["Mobile", "Web", "Backend and APIs", "Data", "Infrastructure"]
 
   return (
-    <Section id="stack" title={t.stack.title}>
+    <section id="stack" tabIndex={-1} aria-labelledby="stack-title">
+      <h3 id="stack-title" className="text-title">{t.stack.title}</h3>
       <dl className={c.skills}>
         {stackLines.map((line, i) => (
           <div key={line.lead.en}>
@@ -21,6 +21,6 @@ export function Stack() {
           </div>
         ))}
       </dl>
-    </Section>
+    </section>
   )
 }

@@ -8,6 +8,7 @@ import { AppleLogo, GooglePlayLogo, Plus } from "./icons"
 import { ExternalLink, Section } from "./section"
 import styles from "./work.module.css"
 
+const initialCount = 3
 const technologies = Array.from(new Set(projects.flatMap((project) => project.stack))).sort()
 
 function ProjectRow({ project, hidden }: { project: Project; hidden: boolean }) {
@@ -20,8 +21,9 @@ function ProjectRow({ project, hidden }: { project: Project; hidden: boolean }) 
     <li hidden={hidden} className="border-t border-line">
       <article aria-labelledby={headingId} className={styles.row}>
         {project.image && (
-          <Image src={project.image} alt="" width={1200} height={750}
-            sizes="(min-width: 760px) 350px, 30vw" className={styles.preview} />
+          <Image src={project.image} alt={`${language === "es" ? "Captura de" : "Screenshot of"} ${project.name}`}
+            width={1200} height={750}
+            sizes="(min-width: 760px) 350px, 100vw" className={styles.preview} />
         )}
         <header>
           <h3 id={headingId}>{project.name}</h3>
@@ -34,7 +36,13 @@ function ProjectRow({ project, hidden }: { project: Project; hidden: boolean }) 
         <div className={styles.links}>
           <ExternalLink href={project.url} className="font-semibold">{project.domain}</ExternalLink>
           <button type="button" data-action="outline" aria-expanded={open}
-            aria-controls={panelId} aria-describedby={headingId} onClick={() => setOpen(!open)}>
+            aria-controls={panelId} aria-describedby={headingId} onClick={(event) => {
+              const trigger = event.currentTarget
+              setOpen(!open)
+              if (!open && window.innerHeight - trigger.getBoundingClientRect().bottom < 200) {
+                trigger.scrollIntoView({ block: "center" })
+              }
+            }}>
             <Plus size={16} aria-hidden className={open ? "rotate-45" : ""} />
             {open ? t.work.close : t.work.open}
           </button>
@@ -43,12 +51,8 @@ function ProjectRow({ project, hidden }: { project: Project; hidden: boolean }) 
       <div id={panelId} className="expand" data-open={open} inert={!open}>
         <div>
           <div className={`expand-inner ${styles.panel}`}>
-            {open && project.image && (
-              <Image src={project.image} width={1200} height={750} sizes="(min-width: 760px) 620px, 100vw"
-                alt={`${language === "es" ? "Captura de" : "Screenshot of"} ${project.name}`} />
-            )}
             <div>
-              <h4 className="font-semibold">{t.work.operated}</h4>
+              <h4 className="font-semibold">{project.status === "beta" ? t.work.beta : t.work.operated}</h4>
               <p className="text-text-2">{project.operated[language]}</p>
               <p className="my-3 text-small">{project.stack.join(" · ")}</p>
               {project.links?.map(link => (
@@ -94,8 +98,15 @@ export function Work() {
   const es = language === "es"
   const [technology, setTechnology] = useState("")
   const selectRef = useRef<HTMLSelectElement>(null)
-  const matches = projects.map((project) => !technology || project.stack.includes(technology))
+  const [expanded, setExpanded] = useState(false)
+  const moreId = useId()
+  const matches = projects.map((project, index) =>
+    technology ? project.stack.includes(technology) : expanded || index < initialCount
+  )
   const count = matches.filter(Boolean).length
+  const rows = projects.map((project, index) => (
+    <ProjectRow key={project.domain} project={project} hidden={!matches[index]} />
+  ))
 
   return (
     <Section id="work" title={t.work.title}>
@@ -131,24 +142,41 @@ export function Work() {
           {es ? `${count} de ${projects.length} proyectos` : `${count} of ${projects.length} projects`}
         </span>
       </div>
-      <ul className="border-b border-line">
-        {projects.map((p, i) => (
-          <ProjectRow key={p.domain} project={p} hidden={!matches[i]} />
-        ))}
+      <ul className="border-b border-line" hidden={!matches.slice(0, initialCount).some(Boolean)}>
+        {rows.slice(0, initialCount)}
       </ul>
-
-      <div className="mt-6">
-        <h3 className="mb-3 text-title">{t.work.other}</h3>
-        <ul className="grid gap-4 md:grid-cols-2">
-          {otherBuilds.map((p) => (
-            <li key={p.url} className="max-w-[var(--measure)]">
-              <ExternalLink href={p.url} className="min-h-11 font-semibold">
-                {p.name}
-              </ExternalLink>
-              <p className="mt-1 text-small text-text-2 text-pretty">{p.summary[language]}</p>
-            </li>
-          ))}
+      {!technology && (
+        <button
+          type="button"
+          data-action="outline"
+          className={expanded ? "my-5" : "mt-5"}
+          aria-expanded={expanded}
+          aria-controls={moreId}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <Plus size={16} aria-hidden className={expanded ? "rotate-45" : ""} />
+          {expanded
+            ? (es ? "Mostrar menos" : "Show less")
+            : (es ? `Ver los ${projects.length} proyectos` : `Show all ${projects.length} projects`)}
+        </button>
+      )}
+      <div id={moreId} hidden={!expanded && !technology}>
+        <ul className="border-b border-line" hidden={!matches.slice(initialCount).some(Boolean)}>
+          {rows.slice(initialCount)}
         </ul>
+        <div className="mt-6" hidden={!!technology}>
+          <h3 className="mb-3 text-title">{t.work.other}</h3>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {otherBuilds.map((p) => (
+              <li key={p.url} className="max-w-[var(--measure)]">
+                <ExternalLink href={p.url} className="min-h-11 font-semibold">
+                  {p.name}
+                </ExternalLink>
+                <p className="mt-1 text-small text-text-2 text-pretty">{p.summary[language]}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </Section>
   )

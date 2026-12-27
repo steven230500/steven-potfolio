@@ -22,14 +22,17 @@
 .job:last-child { padding-bottom: 0; }
 .job + .job, .skills > div + div { border-top: 1px solid var(--line); }
 .job h3 { font: 400 1.5rem/1.2 var(--font-display); margin-bottom: .25rem; }
-.skills > div { padding-block: .75rem; gap: .125rem; }
+.skills > div { padding-block: .6rem; gap: .125rem; }
 .skills dt { font-weight: 650; }
 .skills dd, .facts dt { color: var(--text-2); }
-.facts { display: grid; gap: 1rem; align-content: start; }
-@media (min-width: 360px) and (max-width: 1023px) {
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.profile { display: grid; gap: 1.5rem; }
+.facts { display: grid; gap: .5rem; margin-block: 1rem .5rem; }
+.facts > div { display: grid; grid-template-columns: 6.25rem 1fr; align-items: baseline; }
+.profile section { scroll-margin-top: 1.5rem; }
 @media (min-width: 760px) {
-  .job, .skills > div { grid-template-columns: 31% 1fr; column-gap: 4%; }
-  .job { padding-block: 1.5rem; }
+  .job { grid-template-columns: 31% 1fr; column-gap: 4%; padding-block: 1.5rem; }
+  .profile { grid-template-columns: 1fr 1.15fr; gap: 6%; }
+}
+@media (min-width: 480px) and (max-width: 759px), (min-width: 1024px) {
+  .skills > div { grid-template-columns: 8rem 1fr; gap: 1rem; }
 }

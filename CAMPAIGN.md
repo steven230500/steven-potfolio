@@ -1,5 +1,11 @@
 # La bahía de Steven · plan de rediseño
 
+## Fase 14 · Navegación y contenido inicial
+
+La portada da paso a tres proyectos destacados, tres experiencias recientes, perfil profesional y contacto. Los demás proyectos y trabajos se despliegan bajo demanda. El filtro de tecnología siempre busca entre los siete proyectos. El perfil incluye habilidades y conserva los enlaces a `#about` y `#stack`. El CV completo conserva la trayectoria y los siete proyectos.
+
+El acceso a Cartagena desde la portada conserva el progreso. El mapa, las misiones y los ajustes agrupan las funciones del juego. La música y el sonido se controlan dentro de la experiencia interactiva.
+
 ## Fase 13 · Diseño del portafolio
 
 El portafolio y el CV comparten tres estilos de acción en `app/globals.css`. Usar `data-action="primary"` para la acción principal en dorado, `outline` para descargar o desplegar y `text` para enlaces secundarios. Mantener al menos 44 px de alto y 6 px de radio. El paisaje de la portada y el juego comparten azul, marfil y dorado en ambos temas.
